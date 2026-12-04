@@ -1,0 +1,223 @@
+# Database — StockPulse
+
+PostgreSQL. Money: `DECIMAL(12,2)`. Quantities: `DECIMAL(12,3)`. Every table has `created_at`, `updated_at`. Tables marked **T** have `store_id` (tenant). Rules behind these tables: `docs/BUSINESS_RULES.md`.
+
+## Relations overview
+
+```
+Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Product >── Category / Brand / Unit
+       │           ├─< StockMovement
+       │           ├─< Sale ─┬─< SaleItem >── Promotion
+       │           │         └─< Payment >── PaymentAccount
+       │           └─< Return ──< ReturnItem >── SaleItem
+       ├─< User ──< UserBranch >── Branch
+       ├─< Customer ──< CustomerLedgerEntry
+       │            └─< CustomerPayment ──< PaymentAllocation >── Sale
+       ├─< Unit, SizeSet, Color, Category, Brand
+       ├─< Promotion ──< PromotionTarget
+       ├─< PaymentAccount
+       └─< StoreCreditVoucher
+```
+
+## tenants
+
+**Store**
+| Field | Notes |
+|---|---|
+| name, phone, address, ntn | |
+| currency | `PKR` |
+| tax_rate, prices_include_tax | default 0, true |
+| is_active | false = users cannot log in (unpaid) |
+| cashier_max_discount_percent | default 10 |
+| managers_can_see_cost | default false |
+| cashiers_can_give_credit | default true |
+| allow_manual_discount_on_promo | default false |
+| allow_negative_stock | default false |
+| return_days_limit | default 14 |
+| receipt_header, receipt_footer | |
+| label_mode | `a4_sheet` / `label_printer` |
+| label_show_sku | default false |
+
+**Branch** T-ish (store FK): name, code (UNIQUE per store, e.g. `MAIN`), phone, address, is_active.
+
+**DocumentCounter**: branch, doc_type (`sale`, `return`, `transfer`, `payment`), last_number. UNIQUE(branch, doc_type). Locked with `SELECT … FOR UPDATE`.
+
+**PaymentAccount** T: name ("Meezan – Owner"), type (`cash`, `bank`, `jazzcash`, `easypaisa`, `card`), account_number (display, optional), is_active.
+
+**Subscription** (Phase 3): store, plan, status, starts_at, ends_at, max_branches, max_users.
+
+## accounts
+
+**User** (extends `AbstractUser`)
+| Field | Notes |
+|---|---|
+| store | null only for Super Admin |
+| role | `owner`, `manager`, `cashier` |
+| default_branch | |
+| phone | |
+| must_change_password | true when created with a temporary password |
+| pin (Phase 2) | hashed 4–6 digits for quick till login |
+
+**UserBranch**: user, branch. UNIQUE(user, branch). Owner has implicit access to all branches.
+
+## catalog
+
+**Unit** T: name, short_name, allow_decimal. UNIQUE(store, name). Seeded: Piece (no decimal), Meter, Yard.
+
+**SizeSet** T: name, values (JSON list, ordered). Seeded: Shirt sizes, Pant waist, Kids age, Fabric width.
+
+**Color** T: name. UNIQUE(store, lower(name)).
+
+**Category** T: name, parent, default_unit (FK Unit, null), default_size_set (FK SizeSet, null). UNIQUE(store, name).
+
+**Brand** T: name. UNIQUE(store, name).
+
+**Product** T
+| Field | Notes |
+|---|---|
+| name, article_no | article typed by user; index (store, article_no) |
+| category, brand | nullable |
+| unit | FK Unit, **locked after first movement** |
+| gender | men / women / kids / unisex |
+| fabric, season | text |
+| sale_price | base price |
+| cost_price | base cost, **nullable** |
+| description, is_active | |
+
+**ProductVariant** T
+| Field | Notes |
+|---|---|
+| product | |
+| size, color | text (empty allowed). UNIQUE(product, size, color) |
+| sku | auto `ARTICLE-SIZE-COLOR`, editable, UNIQUE per store |
+| barcode | auto 12 digits or factory code, UNIQUE per store |
+| sale_price | nullable = product price |
+| cost_price | nullable = product cost |
+| low_stock_level | decimal |
+| is_active | |
+
+## inventory
+
+**StockItem** T: variant, branch, quantity DECIMAL(12,3). UNIQUE(variant, branch).
+
+**StockMovement** T
+| Field | Notes |
+|---|---|
+| variant, branch | PROTECT |
+| movement_type | opening, purchase, sale, return, void, transfer_out, transfer_in, adjustment |
+| reason | for adjustments: damaged, lost, cut_piece_waste, gift_personal, count_correction, found_extra |
+| quantity | + in / − out |
+| balance_after | |
+| unit_cost | cost at that moment (nullable) |
+| reference | bill / return / transfer no. |
+| note, user | |
+
+## customers
+
+**Customer** T
+| Field | Notes |
+|---|---|
+| name, phone | phone UNIQUE per store |
+| address, notes | |
+| credit_limit | nullable = no limit |
+| balance | cached udhaar owed (sum of ledger) |
+| total_spent | cached |
+
+**CustomerLedgerEntry** T (khata)
+| Field | Notes |
+|---|---|
+| customer | |
+| entry_type | `sale_credit` (+), `payment` (−), `return_credit` (−), `adjustment` (±) |
+| amount | + customer owes more, − owes less |
+| balance_after | |
+| sale, customer_payment, return | optional links |
+| note, user | |
+
+**CustomerPayment** T (vasooli)
+| Field | Notes |
+|---|---|
+| number | `P-<BRANCH>-000001` |
+| customer, branch | |
+| amount, method, account (PaymentAccount) | |
+| reference, slip_image | |
+| user | |
+
+**PaymentAllocation**: customer_payment, sale, amount. Shows which bills a payment cleared.
+
+## sales
+
+**Sale** T
+| Field | Notes |
+|---|---|
+| uuid | UNIQUE per store (idempotency) |
+| number | `S-MAIN-000001`, UNIQUE per store |
+| branch, cashier | |
+| customer | nullable; **required when balance_due > 0** |
+| customer_name, customer_phone | for walk-in without account |
+| status | `completed` / `voided` |
+| subtotal | list prices × qty |
+| promotion_discount, manual_discount, discount_total | |
+| tax_total, total | |
+| received_total | all money received at billing |
+| change_given | always cash |
+| paid_total | money applied to this bill (at billing + later payments) |
+| balance_due | total − paid_total − credit from returns |
+| payment_status | `paid` / `partial` / `unpaid` |
+| due_date | required when balance_due > 0 |
+| note | |
+| voided_by, voided_at, void_reason | |
+
+**SaleItem**
+| Field | Notes |
+|---|---|
+| sale, variant | |
+| product_name, size, color, barcode, unit_short | snapshot |
+| quantity | DECIMAL(12,3) |
+| list_price | variant price at sale time |
+| promotion | FK, nullable |
+| promotion_discount, manual_discount | |
+| tax_amount | |
+| line_total | what the customer pays for this line |
+| unit_cost | cost snapshot (nullable = cost missing; reports fall back to current cost and mark it estimated) |
+| returned_quantity | |
+
+**Payment** (money received at billing): sale, method, account, amount, reference.
+
+**HeldSale** T: branch, cashier, label, cart JSON.
+
+## returns
+
+**Return** T: number `R-MAIN-000001`, sale, branch, user, refund_method (`cash`, `account`, `voucher`, `reduce_udhaar`), refund_account, refund_total, reason, voucher.
+
+**ReturnItem**: return, sale_item, quantity, refund_amount, condition (`restock` / `damaged`).
+
+**StoreCreditVoucher** T: code UNIQUE per store, customer, amount, balance, source_return, expires_at, is_active.
+
+## promotions
+
+**Promotion** T
+| Field | Notes |
+|---|---|
+| name | "Eid Sale" |
+| promo_type | `percent`, `amount_off`, `fixed_price` |
+| value | 20 (%), 300 (Rs), 1500 (Rs) |
+| starts_at, ends_at | |
+| all_branches | bool; else **PromotionBranch** rows |
+| is_active | |
+
+**PromotionTarget**: promotion + any of: category, brand, product, variant, size (text), color (text). A variant matches when all filled fields match.
+
+## expenses (Phase 2)
+
+**ExpenseCategory** T, **Expense** T (branch, category, amount, method, account, date, note, user).
+
+## shifts (Phase 2)
+
+**Shift** T (branch, cashier, opened_at, opening_cash, closed_at, expected_cash, counted_cash, difference, note).
+
+## Important indexes
+
+- (store, branch, created_at) on Sale, StockMovement, CustomerPayment
+- (store, barcode), (store, sku) on ProductVariant
+- (store, phone) on Customer
+- (store, payment_status, due_date) on Sale for overdue lists

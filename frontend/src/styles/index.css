@@ -1,0 +1,151 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+
+/* Dark mode follows a `.dark` class on <html> (user toggle). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens — docs/UI_DESIGN.md (clothing theme: ink / thread / linen).
+ * Use these names in classes: bg-ink, text-thread-dark, bg-linen, border-line, text-muted ...
+ * Never use one-off hex colors in components.
+ */
+@theme {
+  --font-sans: 'Manrope Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Brand palette */
+  --color-ink-950: #10122a;
+  --color-ink-900: #171a33;
+  --color-ink: #1f2340; /* deep indigo, like denim */
+  --color-ink-700: #2c3157;
+  --color-ink-600: #3b416d;
+  --color-ink-100: #e4e5ee;
+
+  --color-thread: #c8963e; /* gold thread: accents, active states (use on dark or as background) */
+  --color-thread-dark: #8a6224; /* gold text on light backgrounds (AA contrast) */
+  --color-thread-light: #f3e6cb;
+
+  --color-linen: #f6f1e9; /* off-white fabric: app background */
+  --color-linen-dark: #ebe3d5;
+  --color-chalk: #ffffff; /* cards */
+
+  --color-maroon: #8e2a3b; /* danger, void, overdue udhaar */
+  --color-maroon-light: #f7e4e7;
+  --color-fern: #2f7d5b; /* success, paid, stock in, change */
+  --color-fern-light: #e1f1e9;
+  --color-slate: #5b6274; /* secondary text */
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(31 35 64 / 0.06), 0 4px 16px -4px rgb(31 35 64 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(31 35 64 / 0.08), 0 12px 28px -8px rgb(31 35 64 / 0.18);
+
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-rise-in: rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Semantic colors that switch in dark mode. */
+:root {
+  --bg: var(--color-linen);
+  --surface: var(--color-chalk);
+  --surface-2: var(--color-linen-dark);
+  --text: var(--color-ink);
+  --muted: var(--color-slate);
+  --line: #ddd3c2;
+  --accent-text: var(--color-thread-dark);
+  --weave: rgb(31 35 64 / 0.025);
+}
+
+.dark {
+  --bg: var(--color-ink-950);
+  --surface: var(--color-ink-900);
+  --surface-2: var(--color-ink-700);
+  --text: var(--color-linen);
+  --muted: #b4b7c8;
+  --line: #34395f;
+  --accent-text: var(--color-thread);
+  --weave: rgb(246 241 233 / 0.025);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent-text: var(--accent-text);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+    /* Very light fabric weave. */
+    background-image:
+      repeating-linear-gradient(0deg, var(--weave) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, var(--weave) 0 1px, transparent 1px 4px);
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-thread;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Measuring-tape style divider. */
+  .tape-divider {
+    height: 6px;
+    background-image:
+      repeating-linear-gradient(90deg, var(--color-thread) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, var(--color-thread) 0 1px, transparent 1px 40px);
+    background-size:
+      100% 3px,
+      100% 6px;
+    background-repeat: no-repeat;
+    opacity: 0.55;
+  }
+
+  /* Stitch-line border for "add" cards and drop zones. */
+  .stitch-border {
+    border: 2px dashed color-mix(in srgb, var(--color-thread) 70%, transparent);
+  }
+
+  /* Big, clear money / quantity numbers. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+}
