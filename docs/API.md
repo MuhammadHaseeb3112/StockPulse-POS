@@ -5,34 +5,55 @@ Base: `/api/v1/`. Auth: `Authorization: Bearer <access>`. Branch: `X-Branch-Id: 
 ## Auth and staff
 | Method | Path | Who | Purpose |
 |---|---|---|---|
-| POST | `/auth/login/` | public | `{username, password}` → tokens + `must_change_password` |
-| POST | `/auth/refresh/` | public | New access token |
-| POST | `/auth/change-password/` | any | Required on first login |
-| GET | `/auth/me/` | any | User, role, store settings, allowed branches |
-| GET/POST/PATCH | `/auth/users/` | manager+ | Staff (managers only manage cashiers); `branches: [ids]` |
+| POST | `/auth/login/` | public (20/min) | `{username, password}` → `{access, refresh, must_change_password}` |
+| POST | `/auth/refresh/` | public | `{refresh}` → new `{access, refresh}` (refresh tokens rotate) |
+| POST | `/auth/change-password/` | any | `{old_password, new_password}` → new `{access, refresh}`; other sessions end |
+| POST | `/auth/logout/` | any | `{refresh}` → 204; that refresh token stops working |
+| GET/PATCH | `/auth/me/` | any | User, role, store + settings, allowed branches, `permissions`; PATCH: `first_name`, `last_name`, `phone`, `default_branch` |
+| GET/POST/PATCH | `/auth/users/` | manager+ | Staff. Owner: managers + cashiers. Manager: cashiers in own branches. `branches: [ids]`, `default_branch`, `is_active`. No delete. POST → `{user, temporary_password}` |
+| POST | `/auth/users/{id}/reset-password/` | manager+ | → `{temporary_password}`; user is logged out and must change it |
 
-Stores and owners are created by Super Admin in Django admin (no public signup in Phase 1).
+Login errors (`code`): `no_active_account` (wrong username/password), `store_inactive`, `no_store` (not a store user, e.g. Super Admin), `throttled`.
+Any request can also fail with `store_inactive`, `user_inactive`, `session_ended` (401) or `password_change_required` (403: only `/auth/me/`, `/auth/change-password/` and `/auth/logout/` work until the password is changed).
+
+`/auth/me/` → `permissions`: `is_owner`, `is_manager`, `can_see_cost`, `can_give_credit`, `can_manage_staff`, `can_edit_store`.
+
+Stores and owners are created by Super Admin in Django admin: Stores → **Create store + owner** (no public signup in Phase 1). Users → action **Give a temporary password**.
 
 ## Store
 | Method | Path | Who |
 |---|---|---|
-| GET/PATCH | `/store/` | read any, change owner |
-| GET/POST/PATCH | `/branches/` | read any, change owner |
-| GET/POST/PATCH | `/payment-accounts/` | read any, change owner |
+| GET/PATCH | `/store/` | read any, change owner (currency is always `PKR` and read-only) |
+| GET/POST/PATCH | `/branches/` | read: owner all, others their allowed branches; change owner. The last active branch cannot be closed (`last_active_branch`) |
+| GET/POST/PATCH | `/payment-accounts/` | read any, change owner. `account_type`: cash, bank, jazzcash, easypaisa, card. No delete (`is_active: false`) |
+
+Lists accept `?page=` and `?page_size=` (max 200) where paginated.
 
 ## Catalog
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST/PATCH | `/catalog/units/` | Units (`allow_decimal`) |
-| GET/POST/PATCH | `/catalog/size-sets/` | Size sets |
-| GET/POST | `/catalog/colors/` | Color list |
+Read: any store member. Create/change: manager+. Names are unique per store (case-insensitive). No delete: `is_active: false`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET/POST/PATCH | `/catalog/units/` | Units (`allow_decimal`). Seeded per store: Piece (pc), Meter (m), Yard / Gaz (yd) |
+| GET/POST/PATCH | `/catalog/size-sets/` | Size sets (`values` list). Seeded: Shirt sizes, Pant waist, Kids age, Fabric width |
+| GET/POST/PATCH | `/catalog/colors/` | Color list (new colors typed in the grid are saved automatically) |
 | GET/POST/PATCH | `/catalog/categories/` | With `default_unit`, `default_size_set` |
 | GET/POST/PATCH | `/catalog/brands/` | |
-| GET/POST/PATCH | `/catalog/products/` | Create with grid (below). `?cost_missing=1` (owner) |
-| POST | `/catalog/products/{id}/add-variants/` | Add new sizes/colors later (same grid format) |
-| GET/PATCH | `/catalog/variants/` | `?q=`, `?product=`, includes branch `stock` |
-| GET | `/catalog/variants/lookup/?code=` | Barcode/SKU scan |
-| POST | `/catalog/labels/` | `{lines:[{variant, copies}]}` → printable label data |
+| GET/POST/PATCH | `/catalog/products/` | Create with grid (below). Filters `?q=` (name, article, SKU, barcode), `?category=`, `?brand=`, `?is_active=`, `?low_stock=1`, `?cost_missing=1` (only users who may see cost) |
+| POST | `/catalog/products/{id}/add-variants/` | Add new sizes/colors later (same grid rows) |
+| GET/PATCH | `/catalog/variants/` | `?q=`, `?product=`; includes branch `stock` |
+| GET | `/catalog/variants/lookup/?code=` | Exact barcode/SKU scan |
+| POST | `/catalog/labels/` | manager+. `{lines:[{variant, copies?}], products?:[ids]}` → label data (below) |
+
+Rules:
+- `article_no` is unique per store (case-insensitive). Left empty → auto `A-0001`, `A-0002`…
+- SKU is auto `ARTICLE-SIZE-COLOR` (upper case, spaces → `-`), editable, unique per store.
+- Barcode is auto 12 digits: `2` + store id (3 digits) + 8-digit sequence; a factory barcode can be typed instead. Unique per store.
+- Variant `sale_price`/`cost_price` `null` = follows the product. `effective_price` / `effective_cost` are returned.
+- The product unit cannot change once any stock movement exists (`unit_locked`).
+- Quantities in whole-number units must be whole (`quantity_must_be_whole`).
 
 Create product (grid):
 ```json
@@ -46,16 +67,26 @@ Create product (grid):
   ]
 }
 ```
-`cost_price` fields are ignored unless the user may see cost.
+`cost_price` fields are ignored unless the user may see cost, and are left out of every response for them.
+A cell with `quantity` creates the variant with that opening stock in the current branch (`"0"` = no stock).
+
+Labels: `products` adds every active variant of those products. `copies` left out = default (pieces: current branch stock, rounded down, never below 0; meter/yard: 1). Copies 0–500 each, at most 5,000 labels per request. Response: `{store_name, label_mode, show_sku, lines:[{variant, product_name, article_no, size, color, unit, allow_decimal, price, sku, barcode, stock, copies}]}` — `sku` is empty unless `label_show_sku` is on; cost is never included.
+
+Error codes: `article_taken`, `sku_taken`, `barcode_taken`, `duplicate_variant`, `unit_locked`, `unit_in_use`, `unit_required`, `sizes_required`, `bad_price`, `bad_quantity`, `quantity_must_be_whole`, `variant_not_found`, `store_mismatch`, `empty_lines`, `too_many_labels`.
 
 ## Inventory
 | Method | Path | Who | Purpose |
 |---|---|---|---|
-| GET | `/inventory/stock/` | any | Branch stock, `?low=1` |
-| POST | `/inventory/stock/receive/` | manager+ | `{lines:[{variant, quantity}], reference, note}` |
-| POST | `/inventory/stock/adjust/` | manager+ | `{variant, quantity_change, reason, note}` |
-| POST | `/inventory/stock/transfer/` | manager+ | `{to_branch, lines, note}` |
-| GET | `/inventory/movements/` | manager+ | History |
+| GET | `/inventory/stock/` | any | Current branch stock per variant (paginated). `?q=`, `?low=1`, `?product=` |
+| POST | `/inventory/stock/receive/` | manager+ | `{lines:[{variant, quantity, unit_cost?}], reference, note}` |
+| POST | `/inventory/stock/adjust/` | manager+ | `{variant, reason, note}` plus `quantity_change` (signed) **or** `counted` (for `count_correction`) |
+| POST | `/inventory/stock/transfer/` | manager+ | `{to_branch, lines, note}` → `{reference: "T-MAIN-000001"}` |
+| GET | `/inventory/movements/` | manager+ | History. `?all_branches=1` (all branches the user may open), `?variant=`, `?movement_type=`, `?reason=`, `?reference=`, `?date_from=`, `?date_to=` |
+
+All stock changes go through `move_stock()` and write a `StockMovement`. Stock may not go below zero unless the store allows it (`allow_negative_stock`).
+Adjust reasons that remove stock: `damaged`, `lost`, `cut_piece_waste`, `gift_personal`; that add stock: `found_extra`; `count_correction` sets the counted amount.
+
+Error codes: `empty_lines`, `bad_quantity`, `insufficient_stock`, `inactive_item`, `bad_reason`, `reason_needs_decrease`, `reason_needs_increase`, `no_change`, `same_branch`, `branch_not_allowed`.
 
 ## Customers and udhaar
 | Method | Path | Purpose |

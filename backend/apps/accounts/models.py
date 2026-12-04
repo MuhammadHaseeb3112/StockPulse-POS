@@ -28,6 +28,12 @@ class User(AbstractUser):
     )
     phone = models.CharField(max_length=30, blank=True)
     must_change_password = models.BooleanField(default=False)
+    tokens_valid_after = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="Login tokens issued before this time stop working (password change/reset, deactivation).",
+    )
 
     def clean(self):
         super().clean()
@@ -44,6 +50,10 @@ class User(AbstractUser):
     @property
     def is_owner(self) -> bool:
         return self.role == Role.OWNER
+
+    @property
+    def full_name(self) -> str:
+        return self.get_full_name() or self.username
 
 
 class UserBranch(TimeStampedModel):

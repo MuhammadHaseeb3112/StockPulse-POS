@@ -1,0 +1,5 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:tenants_store_create_with_owner' %}" class="addlink">Create store + owner</a></li>
+{% endblock %}

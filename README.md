@@ -25,7 +25,7 @@ Point of sale (POS) and store management software for clothing and garment store
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.12, Django 5.2 LTS, Django REST Framework |
-| Database | PostgreSQL 16 (SQLite allowed for quick local runs) |
+| Database | PostgreSQL 16 (also for local work and tests) |
 | Cache / queue | Redis, Celery, Celery Beat |
 | Auth | JWT (SimpleJWT, rotating refresh tokens), role-based permissions |
 | API docs | drf-spectacular (OpenAPI / Swagger) |
@@ -98,10 +98,18 @@ StockPulse/
 
 ## Local setup
 
-Needs Python 3.12+, Node 22+. PostgreSQL/Redis are optional for daily work (SQLite is used when `DATABASE_URL` is empty).
+Needs Python 3.12+, Node 22+ and PostgreSQL 16 (installed locally or in Docker). Redis is optional for daily work.
+StockPulse runs on PostgreSQL only — there is no SQLite fallback, so local runs and tests match production.
+
+One-time database setup (in `psql` as the `postgres` user; the test runner needs CREATEDB):
+
+```sql
+CREATE USER stockpulse WITH PASSWORD 'stockpulse' CREATEDB;
+CREATE DATABASE stockpulse OWNER stockpulse;
+```
 
 ```bash
-cp .env.example .env              # then set SECRET_KEY (and POSTGRES_PASSWORD for Docker)
+cp .env.example .env              # then set SECRET_KEY and DATABASE_URL (and POSTGRES_PASSWORD for Docker)
 
 # backend (terminal 1)
 cd backend

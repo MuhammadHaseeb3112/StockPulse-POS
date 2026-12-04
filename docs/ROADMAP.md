@@ -5,27 +5,27 @@ Tick a box only when the task is built **and tested**. Work in order. Rules: `do
 ## Phase 0 — Setup
 - [x] Repo, folder structure, `.gitignore`, `.env.example`
 - [x] Django project (`config/`, `apps/`), settings from env
-- [x] PostgreSQL + Redis in Docker Compose (SQLite allowed for quick local runs)
+- [x] PostgreSQL + Redis in Docker Compose (PostgreSQL only, also for local work and tests)
 - [x] React + Vite + TypeScript + Tailwind, API client with JWT refresh and `X-Branch-Id`
 - [x] Design system from `docs/UI_DESIGN.md`: tokens, fonts, layout shell (sidebar / bottom nav), base components, lazy 3D login scene
 - [x] Core: `TenantModel`, `money()`, `BusinessError` + error handler, role permissions, `get_branch()`
-- [ ] Ruff, ESLint, Prettier; GitHub repo and CI running tests — *tools and `.github/workflows/ci.yml` done and checked locally; tick after the GitHub repo is created and the first CI run is green*
+- [x] Ruff, ESLint, Prettier; GitHub repo and CI running tests
 
 ## Phase 1A — Foundation and products
-- [ ] Super Admin: create store + branch + owner with temporary password (Django admin action)
-- [ ] Login, must-change-password, me endpoint, store inactive block
-- [ ] Roles ladder, UserBranch, staff management (owner/manager rules)
-- [ ] Store settings (incl. cost visibility, credit, discount limit, labels)
-- [ ] Payment accounts
-- [ ] Units (seeded, custom, decimal rule, unit lock)
-- [ ] Size sets, colors, categories (default unit + size set), brands
-- [ ] Product + variants with grid (quantity, price, cost), SKU/barcode generation
-- [ ] Cost hiding in serializers by role/setting
-- [ ] Product list with variants, filters (low stock, cost missing)
-- [ ] Stock: `move_stock()`, receive, adjust with reasons, transfer, history, low stock
-- [ ] Barcode labels (A4 sheet + label printer, editable copies)
-- [ ] Frontend screens for all of the above
-- [ ] Tests: tenancy, roles, cost hiding, unit rules, stock
+- [x] Super Admin: create store + branch + owner with temporary password (Django admin action)
+- [x] Login, must-change-password, me endpoint, store inactive block
+- [x] Roles ladder, UserBranch, staff management (owner/manager rules)
+- [x] Store settings (incl. cost visibility, credit, discount limit, labels)
+- [x] Payment accounts
+- [x] Units (seeded, custom, decimal rule, unit lock)
+- [x] Size sets, colors, categories (default unit + size set), brands
+- [x] Product + variants with grid (quantity, price, cost), SKU/barcode generation
+- [x] Cost hiding in serializers by role/setting
+- [x] Product list with variants, filters (low stock, cost missing)
+- [x] Stock: `move_stock()`, receive, adjust with reasons, transfer, history, low stock
+- [x] Barcode labels (A4 sheet + label printer, editable copies)
+- [x] Frontend screens for all of the above
+- [x] Tests: tenancy, roles, cost hiding, unit rules, stock, labels
 
 ## Phase 1B — Billing, udhaar, returns
 - [ ] Billing calculation service (list price → promotion → manual discount → tax)

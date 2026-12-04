@@ -13,6 +13,10 @@ Target market (Phase 1): small-city clothing shops in Pakistan (e.g. Khanpur) th
   - Owner must change the password on first login (`must_change_password`).
   - Super Admin can deactivate a store (unpaid subscription). Inactive store users cannot log in.
 - **Owner** creates managers and cashiers. **Manager** creates cashiers only, in their own branches.
+- New staff get a **temporary password** (shown once) and must change it on first login. Owner/manager can reset a staff password the same way.
+- Staff are never deleted: they are **turned off** (`is_active`), which logs them out at once. Changing or resetting a password also logs out the user's other sessions.
+- Usernames are unique across the whole platform. Suggest the shop name in front, e.g. `faran.ali`.
+- **Currency is always PKR.** It is never shown, asked or changed.
 - A user can have **many allowed branches** (`UserBranch`). Owner always has all branches plus an "All branches" view in reports.
 - Cashier normally has one branch. The header `X-Branch-Id` selects the working branch; the server checks it is allowed.
 
@@ -130,6 +134,9 @@ Barcode and SKU are unique per store.
   - Every copies value is editable (0 = skip).
 - Output: **A4 sheet** (many labels per page) or **label printer** (one by one, e.g. 38×25 mm). Store setting.
 - Label shows: shop name, product name, article no, size (or width), color, barcode bars + number, price (`/m` or `/yd` for decimal units). SKU optional (setting). **Cost never.**
+- Sizes: A4 sticker sheet = 24 labels (3 × 8, 63.5 × 33.9 mm); label printer = 38 × 25 mm, one label per page. Print at 100% scale.
+- Barcode: Code 128 drawn in the browser (no extra library). Bar width is fixed (0.25 mm on the label printer, 0.375 mm on A4) so every bar lands on whole printer dots and scans on 203 dpi printers; very long factory codes shrink to fit.
+- After **Receive stock**, the user can print labels for the received items straight away (copies = received pieces, 1 per roll for meter/yard).
 
 ## 8. Billing
 

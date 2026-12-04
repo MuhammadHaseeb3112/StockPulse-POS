@@ -2,16 +2,16 @@ import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { Modal } from '@/components/ui'
+import { useCurrentUser } from '@/features/auth/useMe'
 import { cn } from '@/lib/cn'
-import { visibleNavItems } from './nav'
+import { mobileNavItems } from './nav'
 
 /** Phone bottom navigation: Dashboard, Sales, Udhaar, Products, More. */
 export function BottomNav() {
   const [moreOpen, setMoreOpen] = useState(false)
   const { pathname } = useLocation()
-  const items = visibleNavItems()
-  const main = items.filter((item) => item.mobile)
-  const rest = items.filter((item) => !item.mobile)
+  const me = useCurrentUser()
+  const { main, rest } = mobileNavItems(me.role)
   const moreActive = rest.some((item) => pathname.startsWith(item.to))
 
   const tabClass = (active: boolean) =>

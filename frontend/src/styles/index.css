@@ -149,3 +149,22 @@
     font-feature-settings: 'tnum';
   }
 }
+
+/* Label printing: only the label sheet is printed while the label screen is open. */
+.print-root {
+  display: none;
+}
+@media print {
+  body > #root {
+    display: none !important;
+  }
+  .print-root {
+    display: block !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

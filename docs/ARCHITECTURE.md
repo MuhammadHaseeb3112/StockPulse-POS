@@ -109,7 +109,8 @@ All in one transaction. Quantity must respect the unit's `allow_decimal`.
 
 ## 7. Security
 
-- JWT access (30 min) + refresh (7 days, rotating). Must-change-password enforced.
+- JWT access (30 min) + refresh (7 days, rotating, blacklisted after use or logout). `StockPulseJWTAuthentication` refuses users of inactive stores, users without a store, and tokens older than `User.tokens_valid_after`; while `must_change_password` is on only me / change-password / logout work.
+- Login is rate limited (`LOGIN_RATE`, default 20/min).
 - Role checks on every endpoint; limits checked again inside services.
 - Cost fields removed in serializers by role/setting.
 - Bills, returns, payments and movements are never deleted.
