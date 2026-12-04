@@ -13,6 +13,10 @@ Target market (Phase 1): small-city clothing shops in Pakistan (e.g. Khanpur) th
   - Owner must change the password on first login (`must_change_password`).
   - Super Admin can deactivate a store (unpaid subscription). Inactive store users cannot log in.
 - **Owner** creates managers and cashiers. **Manager** creates cashiers only, in their own branches.
+- New staff get a **temporary password** (shown once) and must change it on first login. Owner/manager can reset a staff password the same way.
+- Staff are never deleted: they are **turned off** (`is_active`), which logs them out at once. Changing or resetting a password also logs out the user's other sessions.
+- Usernames are unique across the whole platform. Suggest the shop name in front, e.g. `faran.ali`.
+- **Currency is always PKR.** It is never shown, asked or changed.
 - A user can have **many allowed branches** (`UserBranch`). Owner always has all branches plus an "All branches" view in reports.
 - Cashier normally has one branch. The header `X-Branch-Id` selects the working branch; the server checks it is allowed.
 

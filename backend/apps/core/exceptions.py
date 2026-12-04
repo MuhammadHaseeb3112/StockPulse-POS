@@ -108,9 +108,13 @@ def api_exception_handler(exc, context):
         response.data = error_body("validation_error", message, fields)
         return response
 
-    code = next((c for cls, c in _STATUS_CODES.items() if isinstance(exc, cls)), None)
-    if code is None:
-        code = getattr(exc, "default_code", "error")
+    # Use the exception's own code (e.g. "store_inactive") and fall back to a generic one.
+    own_code = exc.get_codes() if hasattr(exc, "get_codes") else None
+    if isinstance(own_code, str) and own_code:
+        code = own_code
+    else:
+        code = next((c for cls, c in _STATUS_CODES.items() if isinstance(exc, cls)), None)
+        code = code or getattr(exc, "default_code", "error")
     detail = getattr(exc, "detail", "")
     message = " ".join(_flatten_messages(detail)) if detail else str(exc)
     # SimpleJWT errors carry a nested detail dict ({"detail", "code", "messages"}).

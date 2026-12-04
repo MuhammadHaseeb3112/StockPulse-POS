@@ -185,12 +185,37 @@ export const api = {
 
 // --------------------------------------------------------------------- auth calls
 
-export async function login(username: string, password: string): Promise<void> {
-  const tokens = await api.post<Tokens>('/auth/login/', { username, password }, { anonymous: true })
+export type LoginResult = { must_change_password: boolean }
+
+export async function login(username: string, password: string): Promise<LoginResult> {
+  const result = await api.post<Tokens & LoginResult>(
+    '/auth/login/',
+    { username, password },
+    { anonymous: true },
+  )
+  session.setTokens(result)
+  return { must_change_password: Boolean(result.must_change_password) }
+}
+
+/** Change own password. The server ends other sessions and returns fresh tokens for this one. */
+export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+  const tokens = await api.post<Tokens>('/auth/change-password/', {
+    old_password: oldPassword,
+    new_password: newPassword,
+  })
   session.setTokens(tokens)
 }
 
-export function logout() {
+/** End the session on the server (best effort) and clear it here. */
+export async function logout(): Promise<void> {
+  const refresh = session.getRefresh()
+  if (refresh && session.getAccess()) {
+    try {
+      await api.post('/auth/logout/', { refresh })
+    } catch {
+      /* already expired or offline: clearing locally is enough */
+    }
+  }
   session.clear()
   session.setBranchId(null)
 }

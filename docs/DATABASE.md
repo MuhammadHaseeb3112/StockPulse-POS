@@ -25,7 +25,7 @@ Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Prod
 | Field | Notes |
 |---|---|
 | name, phone, address, ntn | |
-| currency | `PKR` |
+| currency | always `PKR` (Pakistan only); stored, never shown or editable |
 | tax_rate, prices_include_tax | default 0, true |
 | is_active | false = users cannot log in (unpaid) |
 | cashier_max_discount_percent | default 10 |
@@ -42,7 +42,7 @@ Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Prod
 
 **DocumentCounter**: branch, doc_type (`sale`, `return`, `transfer`, `payment`), last_number. UNIQUE(branch, doc_type). Locked with `SELECT … FOR UPDATE`.
 
-**PaymentAccount** T: name ("Meezan – Owner"), type (`cash`, `bank`, `jazzcash`, `easypaisa`, `card`), account_number (display, optional), is_active.
+**PaymentAccount** T: name ("Meezan – Owner", UNIQUE per store), account_type (`cash`, `bank`, `jazzcash`, `easypaisa`, `card`), account_number (display, optional), is_active.
 
 **Subscription** (Phase 3): store, plan, status, starts_at, ends_at, max_branches, max_users.
 
@@ -56,9 +56,12 @@ Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Prod
 | default_branch | |
 | phone | |
 | must_change_password | true when created with a temporary password |
+| tokens_valid_after | login tokens issued before this time are refused (password change/reset, deactivation) |
 | pin (Phase 2) | hashed 4–6 digits for quick till login |
 
 **UserBranch**: user, branch. UNIQUE(user, branch). Owner has implicit access to all branches.
+
+Usernames are unique across the whole platform (not per store). Tip for staff: add the shop name, e.g. `faran.ali`.
 
 ## catalog
 
@@ -75,7 +78,7 @@ Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Prod
 **Product** T
 | Field | Notes |
 |---|---|
-| name, article_no | article typed by user; index (store, article_no) |
+| name, article_no | article typed by user or auto `A-0001`; UNIQUE per store (case-insensitive) |
 | category, brand | nullable |
 | unit | FK Unit, **locked after first movement** |
 | gender | men / women / kids / unisex |
@@ -90,7 +93,7 @@ Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Prod
 | product | |
 | size, color | text (empty allowed). UNIQUE(product, size, color) |
 | sku | auto `ARTICLE-SIZE-COLOR`, editable, UNIQUE per store |
-| barcode | auto 12 digits or factory code, UNIQUE per store |
+| barcode | auto 12 digits (`2` + store id 3 digits + 8-digit sequence) or factory code, UNIQUE per store |
 | sale_price | nullable = product price |
 | cost_price | nullable = product cost |
 | low_stock_level | decimal |

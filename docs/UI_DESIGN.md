@@ -84,7 +84,7 @@ Rules:
 - Icons: Lucide + custom clothing icons (`components/icons/ClothingIcons.tsx`: hanger, fabric roll, measuring tape, needle, shirt).
 - Charts: Recharts.
 - Animations: CSS keyframes (`animate-fade-in`, `animate-rise-in`), Framer Motion (small, non-work screens), 3D: react-three-fiber (lazy).
-- Shared components (`components/ui`): Button, Input, MoneyInput, QtyInput, Card, StatCard, Badge (Paid / Partial / Unpaid / Voided / Promo), Modal (bottom sheet on phone), Tabs, Table, EmptyState, Spinner. Still to add when needed: Select, MultiSelect chips, Drawer, Toast.
+- Shared components (`components/ui`): Button, Input, MoneyInput, QtyInput, Card, StatCard, Badge (Paid / Partial / Unpaid / Voided / Promo), Modal (bottom sheet on phone), Tabs, Table, EmptyState, Spinner. Select, Textarea, Switch, ChipGroup (multi-select chips) and `toast()` are in `components/ui` too. Still to add when needed: Drawer.
 - Development page `/ui-kit` shows every base component (hidden in production builds).
 
 ## 6. Quality checks for every screen

@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:tenants_store_changelist' %}">Stores</a>
+  &rsaquo; Create store + owner
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% if created %}
+    <h1>Store created</h1>
+    <p>Give these login details to the owner. <strong>The password is shown only once.</strong>
+       The owner must change it on first login.</p>
+    <table>
+      <tr><th>Store</th><td>{{ created.store.name }}</td></tr>
+      <tr><th>Branch</th><td>{{ created.branch.name }} ({{ created.branch.code }})</td></tr>
+      <tr><th>Username</th><td><code>{{ created.owner.username }}</code></td></tr>
+      <tr><th>Temporary password</th><td><code style="font-size:1.3em">{{ created.password }}</code></td></tr>
+    </table>
+    <p style="margin-top:1.5em">
+      <a class="button" href="{% url 'admin:tenants_store_change' created.store.pk %}">Open store</a>
+      <a class="button" href="{% url 'admin:tenants_store_create_with_owner' %}">Create another</a>
+    </p>
+  {% else %}
+    <h1>Create store + owner</h1>
+    <p>Creates the store, its first branch and the owner account with a temporary password.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+      <fieldset class="module aligned">
+        {% for field in form %}
+          <div class="form-row{% if field.errors %} errors{% endif %}">
+            {{ field.errors }}
+            <div class="flex-container">
+              {{ field.label_tag }} {{ field }}
+            </div>
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </fieldset>
+      <div class="submit-row"><input type="submit" class="default" value="Create store"></div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

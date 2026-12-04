@@ -1,5 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { NavLink } from 'react-router'
+import { useCurrentUser } from '@/features/auth/useMe'
 import { cn } from '@/lib/cn'
 import { Logo } from './Logo'
 import { visibleNavItems } from './nav'
@@ -11,6 +12,7 @@ type SidebarProps = {
 
 /** Desktop / tablet sidebar (ink). Hidden on phones, where BottomNav is used. */
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const me = useCurrentUser()
   return (
     <aside
       className={cn(
@@ -19,13 +21,16 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         collapsed ? 'w-[76px]' : 'w-64',
       )}
     >
-      <div className={cn('flex h-16 items-center px-4', collapsed && 'justify-center px-0')}>
+      <div className={cn('flex h-16 shrink-0 items-center px-4', collapsed && 'justify-center px-0')}>
         <Logo compact={collapsed} />
       </div>
-      <div className="tape-divider mx-4 mb-3" />
+      <div className="tape-divider mx-4 mb-2 shrink-0" />
 
-      <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-        {visibleNavItems().map(({ to, label, icon: Icon }) => (
+      <nav
+        aria-label="Main"
+        className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--color-ink-600)_transparent] space-y-0.5 overflow-y-auto px-3 py-1"
+      >
+        {visibleNavItems(me.role).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -33,7 +38,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             title={collapsed ? label : undefined}
             className={({ isActive }) =>
               cn(
-                'group relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors',
+                'group relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors',
                 collapsed && 'justify-center px-0',
                 isActive ? 'bg-ink-700 text-thread' : 'text-linen/75 hover:bg-ink-700/60 hover:text-linen',
               )
@@ -55,7 +60,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       <button
         type="button"
         onClick={onToggle}
-        className="m-3 flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-linen/70 hover:bg-ink-700/60 hover:text-linen"
+        className="m-2 flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-linen/70 hover:bg-ink-700/60 hover:text-linen"
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
       >
         {collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}

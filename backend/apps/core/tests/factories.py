@@ -32,3 +32,15 @@ def make_user(store, role=Role.CASHIER, branches=(), default_branch=None, **kwar
     for branch in branches:
         UserBranch.objects.create(user=user, branch=branch)
     return user
+
+
+def api_client_for(user):
+    """APIClient logged in as `user` with a real JWT (goes through StockPulse authentication)."""
+    from rest_framework.test import APIClient
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    client = APIClient()
+    token = RefreshToken.for_user(user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token.access_token}")
+    client.refresh_token = str(token)
+    return client
