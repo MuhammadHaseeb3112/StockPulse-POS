@@ -53,6 +53,9 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.catalog",
     "apps.inventory",
+    "apps.customers",
+    "apps.sales",
+    "apps.returns",
 ]
 
 MIDDLEWARE = [
@@ -157,6 +160,8 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "AccountTypeEnum": "apps.tenants.models.PaymentAccountType",
+        "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
         "RoleEnum": "apps.core.roles.Role",
         "StaffRoleEnum": ["manager", "cashier"],
     },

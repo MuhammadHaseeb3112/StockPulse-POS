@@ -228,3 +228,231 @@ export const REASONS_IN: AdjustReason[] = ['found_extra']
 export function variantLabel(v: { size: string; color: string }): string {
   return [v.size, v.color].filter(Boolean).join(' / ') || 'One size'
 }
+
+// ------------------------------------------------------------------ sales and udhaar
+
+export type PaymentMethod = PaymentAccountType | 'voucher' | 'exchange'
+export type PaymentStatus = 'paid' | 'partial' | 'unpaid'
+export type SaleStatus = 'completed' | 'voided'
+
+export const METHOD_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Cash',
+  bank: 'Bank',
+  jazzcash: 'JazzCash',
+  easypaisa: 'EasyPaisa',
+  card: 'Card',
+  voucher: 'Voucher',
+  exchange: 'Exchange credit',
+}
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  paid: 'Paid',
+  partial: 'Part paid',
+  unpaid: 'Unpaid',
+}
+
+export type Customer = {
+  id: number
+  name: string
+  phone: string
+  address: string
+  notes: string
+  credit_limit: string | null
+  balance: string
+  total_spent: string
+  is_active: boolean
+  created_at: string
+}
+
+export type LedgerEntryType = 'sale_credit' | 'payment' | 'return_credit' | 'sale_void' | 'adjustment'
+
+export const LEDGER_LABELS: Record<LedgerEntryType, string> = {
+  sale_credit: 'Bill on udhaar',
+  payment: 'Payment received',
+  return_credit: 'Return',
+  sale_void: 'Bill voided',
+  adjustment: 'Correction',
+}
+
+export type LedgerEntry = {
+  id: number
+  entry_type: LedgerEntryType
+  amount: string
+  balance_after: string
+  sale: number | null
+  sale_number: string
+  customer_payment: number | null
+  payment_number: string
+  note: string
+  user_name: string
+  created_at: string
+}
+
+export type CustomerPayment = {
+  id: number
+  number: string
+  customer: number
+  customer_name: string
+  amount: string
+  method: PaymentMethod
+  account: number | null
+  account_name: string
+  reference: string
+  slip: string | null
+  note: string
+  user_name: string
+  created_at: string
+  allocations: Array<{ sale: number; sale_number: string; amount: string }>
+}
+
+export type SaleListRow = {
+  id: number
+  number: string
+  created_at: string
+  branch: number
+  branch_code: string
+  cashier_name: string
+  customer: number | null
+  customer_name: string
+  customer_phone: string
+  status: SaleStatus
+  total: string
+  paid_total: string
+  balance_due: string
+  payment_status: PaymentStatus
+  due_date: string | null
+}
+
+export type SaleItem = {
+  id: number
+  variant: number
+  product_name: string
+  article_no: string
+  size: string
+  color: string
+  sku: string
+  barcode: string
+  unit_short: string
+  allow_decimal: boolean
+  quantity: string
+  list_price: string
+  promotion_name: string
+  promotion_discount: string
+  manual_discount: string
+  tax_amount: string
+  line_total: string
+  returned_quantity: string
+}
+
+export type SalePayment = {
+  id: number
+  method: PaymentMethod
+  account: number | null
+  account_name: string
+  amount: string
+  reference: string
+}
+
+export type Sale = SaleListRow & {
+  uuid: string
+  branch_name: string
+  subtotal: string
+  promotion_discount: string
+  manual_discount: string
+  discount_total: string
+  tax_total: string
+  received_total: string
+  change_given: string
+  returned_total: string
+  note: string
+  items: SaleItem[]
+  payments: SalePayment[]
+  later_payments: Array<{ number: string; created_at: string; method: PaymentMethod; amount: string }>
+  returns: Array<{ id: number; number: string; created_at: string; refund_total: string }>
+  voided_at: string | null
+  voided_by_name: string
+  void_reason: string
+}
+
+export type QuoteLine = {
+  variant: number
+  quantity: string
+  list_price: string
+  gross: string
+  promotion_name: string
+  promotion_discount: string
+  manual_discount: string
+  tax_amount: string
+  line_total: string
+}
+
+export type Quote = {
+  lines: QuoteLine[]
+  subtotal: string
+  promotion_discount: string
+  manual_discount: string
+  discount_total: string
+  tax_total: string
+  total: string
+}
+
+// ------------------------------------------------------------------ returns
+
+export type ItemCondition = 'restock' | 'damaged'
+export type RefundMethod = 'cash' | 'account' | 'voucher'
+
+export type Voucher = {
+  id: number
+  code: string
+  customer: number | null
+  customer_name: string
+  amount: string
+  balance: string
+  expires_at: string | null
+  is_active: boolean
+  created_at: string
+}
+
+export type ReturnPreview = {
+  lines: Array<{ sale_item: number; quantity: string; refund_amount: string; condition: ItemCondition }>
+  refund_total: string
+  udhaar_reduced: string
+  available: string
+  late: boolean
+}
+
+export type SaleReturn = {
+  id: number
+  number: string
+  created_at: string
+  sale: number
+  sale_number: string
+  customer_name: string
+  customer_phone: string
+  branch_name: string
+  user_name: string
+  refund_total: string
+  udhaar_reduced: string
+  exchange_credit: string
+  payout: string
+  refund_method: RefundMethod | ''
+  refund_account: number | null
+  refund_account_name: string
+  voucher: Voucher | null
+  exchange_sale: number | null
+  exchange_sale_number: string
+  reason: string
+  late_approved: boolean
+  items: Array<{
+    id: number
+    sale_item: number
+    product_name: string
+    size: string
+    color: string
+    sku: string
+    unit_short: string
+    quantity: string
+    refund_amount: string
+    condition: ItemCondition
+  }>
+}

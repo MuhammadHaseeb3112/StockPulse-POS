@@ -150,12 +150,13 @@
   }
 }
 
-/* Label printing: only the label sheet is printed while the label screen is open. */
+/* Printing (labels, bills): only the .print-root sheet is printed. */
 .print-root {
   display: none;
 }
 @media print {
-  body > #root {
+  /* Hide the app and anything opened on top of it (dialogs, toasts); print only the sheet. */
+  body > *:not(.print-root) {
     display: none !important;
   }
   .print-root {
@@ -163,6 +164,9 @@
   }
   html,
   body {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     background: #fff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

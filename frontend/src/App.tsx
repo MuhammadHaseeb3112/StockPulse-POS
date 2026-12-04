@@ -27,6 +27,12 @@ const ProductEditPage = lazy(() => import('@/features/catalog/pages/ProductEditP
 const CatalogSetupPage = lazy(() => import('@/features/catalog/pages/CatalogSetupPage'))
 const StockPage = lazy(() => import('@/features/stock/pages/StockPage'))
 const LabelsPage = lazy(() => import('@/features/labels/pages/LabelsPage'))
+const PosPage = lazy(() => import('@/features/sales/pages/PosPage'))
+const SalesPage = lazy(() => import('@/features/sales/pages/SalesPage'))
+const SalePage = lazy(() => import('@/features/sales/pages/SalePage'))
+const CustomersPage = lazy(() => import('@/features/customers/pages/CustomersPage'))
+const CustomerPage = lazy(() => import('@/features/customers/pages/CustomerPage'))
+const ReturnsPage = lazy(() => import('@/features/returns/pages/ReturnsPage'))
 
 function PageLoader() {
   return (
@@ -66,7 +72,10 @@ function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
 }
 
 const placeholderRoutes = NAV_ITEMS.filter(
-  (item) => !['/', '/settings', '/products', '/stock'].includes(item.to) && !item.devOnly,
+  (item) =>
+    !['/', '/settings', '/products', '/stock', '/pos', '/sales', '/customers', '/returns'].includes(
+      item.to,
+    ) && !item.devOnly,
 ).map((item) => ({
   path: item.to.slice(1),
   element: (
@@ -129,6 +138,12 @@ const router = createBrowserRouter([
               { path: ':id', element: <ProductEditPage /> },
             ],
           },
+          { path: 'pos', element: <PosPage /> },
+          { path: 'sales', element: <SalesPage /> },
+          { path: 'sales/:id', element: <SalePage /> },
+          { path: 'customers', element: <CustomersPage /> },
+          { path: 'customers/:id', element: <CustomerPage /> },
+          { path: 'returns', element: <ReturnsPage /> },
           {
             path: 'stock',
             element: (
