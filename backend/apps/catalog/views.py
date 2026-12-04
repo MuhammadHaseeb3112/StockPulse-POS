@@ -4,18 +4,22 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.exceptions import BusinessError
-from apps.core.permissions import ReadAnyWriteManager, can_see_cost
+from apps.core.permissions import IsManager, ReadAnyWriteManager, can_see_cost
 from apps.core.tenancy import StoreScopedMixin, get_branch
 
 from . import selectors, services
+from .labels import build_labels
 from .models import Brand, Category, Color, Product, ProductVariant, SizeSet, Unit
 from .serializers import (
     AddVariantsSerializer,
     BrandSerializer,
     CategorySerializer,
     ColorSerializer,
+    LabelRequestSerializer,
+    LabelSheetSerializer,
     ProductCreateSerializer,
     ProductSerializer,
     ProductUpdateSerializer,
@@ -290,3 +294,26 @@ class VariantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         if not (variant.is_active and variant.product.is_active):
             raise BusinessError("This item is turned off.", "inactive_item")
         return Response(self._render(variant, many=False))
+
+
+# ------------------------------------------------------------------ labels
+
+
+class LabelsView(APIView):
+    """Printable label data. Copies default to stock (pieces) or 1 (meter/yard)."""
+
+    permission_classes = [IsManager]
+
+    @extend_schema(request=LabelRequestSerializer, responses=LabelSheetSerializer)
+    def post(self, request):
+        data = LabelRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        lines = data.validated_data["lines"]
+        sheet = build_labels(
+            store=request.user.store,
+            branch=get_branch(request),
+            variant_ids=[line["variant"] for line in lines],
+            product_ids=data.validated_data["products"],
+            copies={line["variant"]: line["copies"] for line in lines if line.get("copies") is not None},
+        )
+        return Response(LabelSheetSerializer(sheet).data)

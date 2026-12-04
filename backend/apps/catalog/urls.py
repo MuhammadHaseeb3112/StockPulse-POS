@@ -1,9 +1,11 @@
+from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from .views import (
     BrandViewSet,
     CategoryViewSet,
     ColorViewSet,
+    LabelsView,
     ProductViewSet,
     SizeSetViewSet,
     UnitViewSet,
@@ -19,4 +21,4 @@ router.register("brands", BrandViewSet, basename="brand")
 router.register("products", ProductViewSet, basename="product")
 router.register("variants", VariantViewSet, basename="variant")
 
-urlpatterns = router.urls
+urlpatterns = [path("labels/", LabelsView.as_view(), name="labels"), *router.urls]

@@ -45,7 +45,7 @@ Read: any store member. Create/change: manager+. Names are unique per store (cas
 | POST | `/catalog/products/{id}/add-variants/` | Add new sizes/colors later (same grid rows) |
 | GET/PATCH | `/catalog/variants/` | `?q=`, `?product=`; includes branch `stock` |
 | GET | `/catalog/variants/lookup/?code=` | Exact barcode/SKU scan |
-| POST | `/catalog/labels/` | `{lines:[{variant, copies}]}` → printable label data *(Phase 1A part 3)* |
+| POST | `/catalog/labels/` | manager+. `{lines:[{variant, copies?}], products?:[ids]}` → label data (below) |
 
 Rules:
 - `article_no` is unique per store (case-insensitive). Left empty → auto `A-0001`, `A-0002`…
@@ -70,7 +70,9 @@ Create product (grid):
 `cost_price` fields are ignored unless the user may see cost, and are left out of every response for them.
 A cell with `quantity` creates the variant with that opening stock in the current branch (`"0"` = no stock).
 
-Error codes: `article_taken`, `sku_taken`, `barcode_taken`, `duplicate_variant`, `unit_locked`, `unit_in_use`, `unit_required`, `sizes_required`, `bad_price`, `bad_quantity`, `quantity_must_be_whole`, `variant_not_found`, `store_mismatch`.
+Labels: `products` adds every active variant of those products. `copies` left out = default (pieces: current branch stock, rounded down, never below 0; meter/yard: 1). Copies 0–500 each, at most 5,000 labels per request. Response: `{store_name, label_mode, show_sku, lines:[{variant, product_name, article_no, size, color, unit, allow_decimal, price, sku, barcode, stock, copies}]}` — `sku` is empty unless `label_show_sku` is on; cost is never included.
+
+Error codes: `article_taken`, `sku_taken`, `barcode_taken`, `duplicate_variant`, `unit_locked`, `unit_in_use`, `unit_required`, `sizes_required`, `bad_price`, `bad_quantity`, `quantity_must_be_whole`, `variant_not_found`, `store_mismatch`, `empty_lines`, `too_many_labels`.
 
 ## Inventory
 | Method | Path | Who | Purpose |

@@ -1,4 +1,13 @@
-import { ChevronDown, ChevronRight, Package, Pencil, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Tags,
+} from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
 import { Badge, Button, Card, EmptyState, Input, Select, Spinner } from '@/components/ui'
@@ -104,6 +113,11 @@ export default function ProductsPage() {
         </div>
         <div className="flex gap-2">
           <Button asChild variant="secondary">
+            <Link to="/products/labels">
+              <Tags className="size-4" aria-hidden /> Labels
+            </Link>
+          </Button>
+          <Button asChild variant="secondary">
             <Link to="/products/setup">
               <SlidersHorizontal className="size-4" aria-hidden /> Setup
             </Link>
@@ -200,7 +214,7 @@ export default function ProductsPage() {
                   <th className="px-3 py-3 text-right">Variants</th>
                   <th className="px-3 py-3 text-right">Stock</th>
                   <th className="px-3 py-3 text-right">Price</th>
-                  <th className="w-12 px-3 py-3">
+                  <th className="w-24 px-3 py-3">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -251,7 +265,7 @@ export default function ProductsPage() {
                           {formatQty(product.total_stock, product.unit.short_name)}
                         </td>
                         <td className="num px-3 py-3 text-right">{priceRange(product)}</td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3 whitespace-nowrap">
                           <Button
                             asChild
                             variant="ghost"
@@ -261,6 +275,17 @@ export default function ProductsPage() {
                           >
                             <Link to={`/products/${product.id}`}>
                               <Pencil className="size-4" />
+                            </Link>
+                          </Button>
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Print labels for ${product.name}`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Link to={`/products/labels?product=${product.id}`}>
+                              <Tags className="size-4" />
                             </Link>
                           </Button>
                         </td>

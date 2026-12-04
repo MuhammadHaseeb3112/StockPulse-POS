@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Layers, PackagePlus, Search, SlidersVertical } from 'lucide-react'
+import { ArrowRightLeft, Layers, PackagePlus, Search, SlidersVertical, Tags } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
@@ -23,6 +23,7 @@ import {
   toast,
 } from '@/components/ui'
 import { useCurrentUser } from '@/features/auth/useMe'
+import { labelsLink } from '@/features/labels/api'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { formatMoney, formatQty } from '@/lib/money'
@@ -79,6 +80,7 @@ function ReceiveForm({ onClose }: { onClose: () => void }) {
   const [lines, setLines] = useState<Line[]>([])
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
+  const [done, setDone] = useState<Line[] | null>(null)
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
     receive.mutate(
@@ -86,9 +88,36 @@ function ReceiveForm({ onClose }: { onClose: () => void }) {
       {
         onSuccess: () => {
           toast(`Stock received for ${lines.length} item(s).`)
-          onClose()
+          setDone(lines)
         },
       },
+    )
+  }
+  if (done) {
+    // New stock usually needs tags: pieces get one label each, meter/yard one per roll.
+    const link = labelsLink(
+      done.map((l) => ({
+        variant: l.row.id,
+        copies: l.row.allow_decimal ? 1 : Math.min(500, Math.floor(Number(l.quantity))),
+      })),
+    )
+    return (
+      <div className="space-y-4">
+        <p className="text-sm">
+          Stock received for {done.length} item{done.length === 1 ? '' : 's'}. Print barcode labels for the
+          new stock?
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Done
+          </Button>
+          <Button asChild>
+            <Link to={link}>
+              <Tags className="size-4" aria-hidden /> Print labels
+            </Link>
+          </Button>
+        </div>
+      </div>
     )
   }
   return (

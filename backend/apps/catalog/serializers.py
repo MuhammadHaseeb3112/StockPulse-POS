@@ -284,3 +284,38 @@ class VariantUpdateSerializer(serializers.Serializer):
     cost_price = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
     low_stock_level = serializers.DecimalField(max_digits=12, decimal_places=3, required=False)
     is_active = serializers.BooleanField(required=False)
+
+
+# ------------------------------------------------------------------ labels
+
+
+class LabelLineSerializer(serializers.Serializer):
+    variant = serializers.IntegerField()
+    copies = serializers.IntegerField(min_value=0, max_value=500, required=False, allow_null=True)
+
+
+class LabelRequestSerializer(serializers.Serializer):
+    lines = LabelLineSerializer(many=True, required=False, default=list)
+    products = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
+
+
+class LabelRowSerializer(serializers.Serializer):
+    variant = serializers.IntegerField()
+    product_name = serializers.CharField()
+    article_no = serializers.CharField()
+    size = serializers.CharField(allow_blank=True)
+    color = serializers.CharField(allow_blank=True)
+    unit = serializers.CharField()
+    allow_decimal = serializers.BooleanField()
+    price = serializers.DecimalField(max_digits=12, decimal_places=2)
+    sku = serializers.CharField(allow_blank=True)
+    barcode = serializers.CharField()
+    stock = serializers.DecimalField(max_digits=12, decimal_places=3)
+    copies = serializers.IntegerField()
+
+
+class LabelSheetSerializer(serializers.Serializer):
+    store_name = serializers.CharField()
+    label_mode = serializers.CharField()
+    show_sku = serializers.BooleanField()
+    lines = LabelRowSerializer(many=True)

@@ -26,6 +26,7 @@ const ProductNewPage = lazy(() => import('@/features/catalog/pages/ProductNewPag
 const ProductEditPage = lazy(() => import('@/features/catalog/pages/ProductEditPage'))
 const CatalogSetupPage = lazy(() => import('@/features/catalog/pages/CatalogSetupPage'))
 const StockPage = lazy(() => import('@/features/stock/pages/StockPage'))
+const LabelsPage = lazy(() => import('@/features/labels/pages/LabelsPage'))
 
 function PageLoader() {
   return (
@@ -124,6 +125,7 @@ const router = createBrowserRouter([
               { index: true, element: <ProductsPage /> },
               { path: 'new', element: <ProductNewPage /> },
               { path: 'setup', element: <CatalogSetupPage /> },
+              { path: 'labels', element: <LabelsPage /> },
               { path: ':id', element: <ProductEditPage /> },
             ],
           },

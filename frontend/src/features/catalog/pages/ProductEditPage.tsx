@@ -1,4 +1,4 @@
-import { ArrowLeft, Layers, Lock, Pencil, Plus, Save } from 'lucide-react'
+import { ArrowLeft, Layers, Lock, Pencil, Plus, Save, Tags } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import {
@@ -406,6 +406,11 @@ export default function ProductEditPage() {
             <Button asChild variant="secondary">
               <Link to={`/stock?product=${p.id}`}>
                 <Layers className="size-4" aria-hidden /> Stock actions
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link to={`/products/labels?product=${p.id}`}>
+                <Tags className="size-4" aria-hidden /> Print labels
               </Link>
             </Button>
             <Button onClick={() => setAdding(true)}>

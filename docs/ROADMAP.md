@@ -23,9 +23,9 @@ Tick a box only when the task is built **and tested**. Work in order. Rules: `do
 - [x] Cost hiding in serializers by role/setting
 - [x] Product list with variants, filters (low stock, cost missing)
 - [x] Stock: `move_stock()`, receive, adjust with reasons, transfer, history, low stock
-- [ ] Barcode labels (A4 sheet + label printer, editable copies)
-- [ ] Frontend screens for all of the above (done: settings, staff, products, setup, stock — labels left)
-- [ ] Tests: tenancy, roles, cost hiding, unit rules, stock (done; labels tests left)
+- [x] Barcode labels (A4 sheet + label printer, editable copies)
+- [x] Frontend screens for all of the above
+- [x] Tests: tenancy, roles, cost hiding, unit rules, stock, labels
 
 ## Phase 1B — Billing, udhaar, returns
 - [ ] Billing calculation service (list price → promotion → manual discount → tax)
