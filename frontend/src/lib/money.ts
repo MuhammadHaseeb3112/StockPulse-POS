@@ -48,3 +48,24 @@ export function normalizeDecimalInput(raw: string, places: number): string | nul
   if (!re.test(cleaned)) return null
   return cleaned.endsWith('.') ? cleaned.slice(0, -1) : cleaned
 }
+
+/**
+ * Whole paisa (integer) for quick sums on the till screen: "1,250.5" → 125050.
+ * The server still calculates the bill; this is only for live "received / change" display.
+ * Invalid or empty input → 0.
+ */
+export function toPaisa(value: string | null | undefined): number {
+  const cleaned = (value ?? '').replace(/,/g, '').trim()
+  if (!NUMBER_RE.test(cleaned)) return 0
+  const [intPart, decPart, negative] = splitDecimal(cleaned, 2)
+  const paisa = Number(intPart || '0') * 100 + Number(decPart)
+  return negative ? -paisa : paisa
+}
+
+/** 125050 → "1250.50" (API format). */
+export function fromPaisa(paisa: number): string {
+  const negative = paisa < 0
+  const abs = Math.abs(Math.round(paisa))
+  const text = `${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`
+  return negative ? `-${text}` : text
+}

@@ -120,7 +120,7 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 **Customer** T
 | Field | Notes |
 |---|---|
-| name, phone | phone UNIQUE per store |
+| name, phone | phone stored as `03XXXXXXXXX`, UNIQUE per store |
 | address, notes | |
 | credit_limit | nullable = no limit |
 | balance | cached udhaar owed (sum of ledger) |
@@ -130,7 +130,7 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | Field | Notes |
 |---|---|
 | customer | |
-| entry_type | `sale_credit` (+), `payment` (−), `return_credit` (−), `adjustment` (±) |
+| entry_type | `sale_credit` (+), `payment` (−), `return_credit` (−), `sale_void` (−), `adjustment` (±) |
 | amount | + customer owes more, − owes less |
 | balance_after | |
 | sale, customer_payment, return | optional links |
@@ -142,7 +142,7 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | number | `P-<BRANCH>-000001` |
 | customer, branch | |
 | amount, method, account (PaymentAccount) | |
-| reference, slip_image | |
+| reference, slip | slip = photo/PDF of the transfer (jpg, png, webp, pdf; ≤ 5 MB) |
 | user | |
 
 **PaymentAllocation**: customer_payment, sale, amount. Shows which bills a payment cleared.
@@ -164,6 +164,7 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | received_total | all money received at billing |
 | change_given | always cash |
 | paid_total | money applied to this bill (at billing + later payments) |
+| returned_total | refunds/credit from returns (Phase 1B part 3) |
 | balance_due | total − paid_total − credit from returns |
 | payment_status | `paid` / `partial` / `unpaid` |
 | due_date | required when balance_due > 0 |
@@ -174,27 +175,27 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | Field | Notes |
 |---|---|
 | sale, variant | |
-| product_name, size, color, barcode, unit_short | snapshot |
+| product_name, article_no, size, color, sku, barcode, unit_short | snapshot |
 | quantity | DECIMAL(12,3) |
 | list_price | variant price at sale time |
-| promotion | FK, nullable |
+| promotion, promotion_name | FK added with promotions (Phase 1C); name kept on the line |
 | promotion_discount, manual_discount | |
 | tax_amount | |
 | line_total | what the customer pays for this line |
 | unit_cost | cost snapshot (nullable = cost missing; reports fall back to current cost and mark it estimated) |
 | returned_quantity | |
 
-**Payment** (money received at billing): sale, method, account, amount, reference.
+**Payment** (money received at billing): sale, method (`cash`, `bank`, `jazzcash`, `easypaisa`, `card`, `voucher`, `exchange`), account, amount, reference, voucher.
 
 **HeldSale** T: branch, cashier, label, cart JSON.
 
 ## returns
 
-**Return** T: number `R-MAIN-000001`, sale, branch, user, refund_method (`cash`, `account`, `voucher`, `reduce_udhaar`), refund_account, refund_total, reason, voucher.
+**Return** T: number `R-MAIN-000001`, sale, branch, user, refund_total (value of returned items) = udhaar_reduced + exchange_credit + payout, refund_method for the payout (`cash`, `account`, `voucher`), refund_account, voucher (made for a voucher payout), exchange_sale, reason, late_approved.
 
 **ReturnItem**: return, sale_item, quantity, refund_amount, condition (`restock` / `damaged`).
 
-**StoreCreditVoucher** T: code UNIQUE per store, customer, amount, balance, source_return, expires_at, is_active.
+**StoreCreditVoucher** T: code UNIQUE per store, customer, amount, balance, expires_at, is_active. Spent through sale payments (`Payment.voucher`).
 
 ## promotions
 

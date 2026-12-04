@@ -91,12 +91,19 @@ Error codes: `empty_lines`, `bad_quantity`, `insufficient_stock`, `inactive_item
 ## Customers and udhaar
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST/PATCH | `/customers/` | `?search=` name/phone, `?has_balance=1` |
-| GET | `/customers/{id}/ledger/` | Khata entries |
-| GET | `/customers/{id}/bills/` | Bills with paid / balance / status |
-| POST | `/customers/{id}/payments/` | Vasooli: `{amount, method, account, reference, sale?}` (multipart for slip image) |
-| GET | `/customers/due/` | Due today / overdue |
-| GET | `/customers/{id}/reminder-link/?sale=` | WhatsApp link with message |
+Read and add: any store member. Change (incl. `credit_limit`): manager+. No delete (`is_active: false`).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET/POST/PATCH | `/customers/` | `?search=` name or mobile, `?has_balance=1`. Mobile is stored as `03XXXXXXXXX` (accepts +92 / 92 / dashes), unique per store |
+| GET | `/customers/{id}/ledger/` | Khata entries, newest first (`sale_credit` +, `payment` −, `return_credit` −, `sale_void` −, `adjustment` ±) |
+| GET | `/customers/{id}/bills/` | Bills with paid / balance / status. `?open=1` = only bills with udhaar left |
+| GET/POST | `/customers/{id}/payments/` | Vasooli: `{amount, method, account?, reference?, sale?, note?, slip?}` (JSON, or multipart with a slip photo/PDF ≤ 5 MB) → `P-MAIN-000001` with `allocations` |
+| GET | `/customers/due/` | Udhaar bills due today or overdue, oldest due date first. `?days=N` also shows bills due in the next N days |
+| GET | `/customers/{id}/reminder-link/?sale=` | WhatsApp link with message *(Phase 1C)* |
+
+Vasooli goes to the chosen `sale`, otherwise to the oldest open bills first. It can never be more than what is owed.
+Error codes: `bad_phone`, `phone_taken`, `name_required`, `inactive_customer`, `bad_amount`, `bad_method`, `bad_account`, `account_required`, `nothing_due`, `bill_paid`, `more_than_due`.
 
 ## Promotions
 | Method | Path | Who |
@@ -107,12 +114,14 @@ Error codes: `empty_lines`, `bad_quantity`, `insufficient_stock`, `inactive_item
 ## Sales
 | Method | Path | Who | Purpose |
 |---|---|---|---|
-| POST | `/sales/` | any | Create sale (below) |
-| GET | `/sales/` | any | Branch bills; `?date=`, `?status=`, `?payment_status=` |
-| GET | `/sales/{id}/` | any | Full bill (print / reprint / WhatsApp) |
-| GET | `/sales/by-number/{number}/` | any | For returns |
+| POST | `/sales/quote/` | any | `{items, bill_discount}` → server totals per line and for the bill (nothing saved) |
+| POST | `/sales/` | any | Create sale (below). 201 new bill; 200 when the same `uuid` was already saved |
+| GET | `/sales/` | any | Current branch bills; `?date=YYYY-MM-DD`, `?status=`, `?payment_status=`, `?customer=`, `?q=` (number, customer name/mobile) |
+| GET | `/sales/{id}/` | any | Full bill with items, payments, `later_payments` (print / reprint / WhatsApp) |
+| GET | `/sales/by-number/{number}/` | any | For returns (case-insensitive) |
 | POST | `/sales/{id}/void/` | manager+ | `{reason}` |
-| GET/POST/DELETE | `/sales/held/` | any | Held bills |
+| GET/POST | `/sales/held/` | any | Held bills of the current branch `{label, cart}` (max 50) |
+| DELETE | `/sales/held/{id}/` | any | Resume / drop a held bill |
 
 ```json
 {
@@ -127,19 +136,41 @@ Error codes: `empty_lines`, `bad_quantity`, `insufficient_stock`, `inactive_item
   ],
   "change_confirmed": true,
   "customer": 7,
+  "customer_name": "", "customer_phone": "",
   "due_date": "2026-12-10",
   "note": ""
 }
 ```
-Error codes: `empty_bill`, `bad_quantity`, `bad_discount`, `discount_limit`, `customer_required`, `due_date_required`, `credit_not_allowed`, `credit_limit`, `change_not_confirmed`, `insufficient_stock`, `inactive_item`, `void_too_late`, `void_has_payments`, `already_voided`.
+Rules:
+- Line: list price × quantity → promotion (Phase 1C) → manual discount (line `manual_discount` + its share of `bill_discount`, shared by value) → tax (`tax_rate`; included in the price or added, by store setting).
+- Cashier: total manual discount ≤ `cashier_max_discount_percent` of the price; manager/owner have no limit.
+- `customer` (id) or `customer_name` + `customer_phone` (finds or creates the customer by mobile).
+- Money received above the total is change, always given back in **cash**; the till must send `change_confirmed: true` (error `change_not_confirmed` has `fields.change`).
+- Anything left unpaid is udhaar: needs a customer, `due_date` (today or later), credit permission, and stays within `credit_limit` unless a manager/owner bills it.
+- Stock is taken at once (`sale` movement with cost at that moment). Void: same day, whole bill, manager/owner, reason; stock comes back (`void` movement) and udhaar is reversed.
+
+Error codes: `empty_bill`, `bad_quantity`, `quantity_must_be_whole`, `bad_discount`, `discount_limit`, `discount_on_promotion`, `bad_amount`, `bad_method`, `bad_account`, `account_required`, `customer_required`, `customer_not_found`, `bad_phone`, `due_date_required`, `bad_due_date`, `credit_not_allowed`, `credit_limit`, `change_not_confirmed`, `insufficient_stock`, `inactive_item`, `variant_not_found`, `void_too_late`, `void_has_returns`, `void_has_payments`, `already_voided`, `reason_required`, `too_many_held`.
 
 ## Returns
+Everyone can return. A bill older than `return_days_limit` days needs a manager/owner (`late_approved`).
+
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/returns/` | `{sale, items:[{sale_item, quantity, condition}], refund_method, refund_account?, reason}` |
-| POST | `/returns/exchange/` | Return lines + new sale lines + payments |
-| GET | `/returns/` | Branch returns |
-| GET | `/returns/vouchers/{code}/` | Voucher balance |
+| POST | `/returns/preview/` | `{sale, items}` → refund per line, `refund_total`, `udhaar_reduced`, `available`, `late` (nothing saved) |
+| POST | `/returns/` | `{sale, items:[{sale_item, quantity, condition}], refund_method?, refund_account?, reason?}` → `R-MAIN-000001` |
+| POST | `/returns/exchange/` | Same as a return plus `new_sale` (same shape as `POST /sales/`) → `{return, sale}` |
+| GET | `/returns/` | Current branch returns; `?sale=` |
+| GET | `/returns/{id}/` | Return slip data (items, refund parts, voucher) |
+| GET | `/returns/vouchers/{code}/` | Voucher balance (code is case-insensitive) |
+
+- `condition`: `restock` (stock comes back, `return` movement) or `damaged` (no stock).
+- Refund per line = what was paid for it after discounts; the last units of a line get exactly what is left.
+- A bill with udhaar left: the refund first reduces that udhaar (`udhaar_reduced`, khata `return_credit`).
+- The rest (`payout`) needs `refund_method`: `cash`, `account` (+ `refund_account`), or `voucher` (a new store credit voucher, code like `V7KQ3M2X`).
+- Exchange: the return's value pays the new bill first (`exchange_credit`, payment method `exchange` on the new bill); the customer pays any difference with normal payments, or any leftover is paid out by `refund_method`. Exchange bills cannot be voided.
+- Vouchers are spent at the till as a payment `{method: "voucher", voucher_code, amount}`; never given back as cash. Voiding that bill puts the money back on the voucher.
+
+Error codes: `return_voided`, `return_too_late`, `empty_lines`, `item_not_on_bill`, `duplicate_line`, `bad_condition`, `bad_quantity`, `quantity_must_be_whole`, `too_much_returned`, `refund_method_required`, `account_required`, `bad_account`, `voucher_not_found`, `voucher_expired`, `voucher_balance`, `voucher_no_change`, `void_has_exchange`.
 
 ## Reports
 | Method | Path | Who |

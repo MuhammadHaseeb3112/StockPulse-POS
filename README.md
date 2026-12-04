@@ -74,11 +74,11 @@ StockPulse/
 │       ├── core/              # base models, money helpers, permissions, tenancy, errors
 │       ├── accounts/          # users, roles, branches, login, store creation by Super Admin
 │       ├── tenants/           # stores, branches, settings, payment accounts, document numbers
-│       ├── catalog/           # (later) units, size sets, colors, categories, brands, products, variants, labels
-│       ├── inventory/         # (later) stock, movements, receive, adjust, transfer
-│       ├── sales/             # (later) bills, payments, held bills, void
-│       ├── returns/           # (later) returns, exchanges, store credit vouchers
-│       ├── customers/         # (later) customers, udhaar khata, payments, loyalty
+│       ├── catalog/           # units, size sets, colors, categories, brands, products, variants, labels
+│       ├── inventory/         # stock, movements, receive, adjust, transfer
+│       ├── sales/             # bills, pricing, payments, held bills, void
+│       ├── returns/           # returns, exchanges, store credit vouchers
+│       ├── customers/         # customers, udhaar khata, later payments (vasooli); loyalty later
 │       ├── promotions/        # (later) promotions and price resolver
 │       ├── purchases/         # (later) suppliers, purchase orders, goods received
 │       ├── expenses/          # (later) expenses, cash book

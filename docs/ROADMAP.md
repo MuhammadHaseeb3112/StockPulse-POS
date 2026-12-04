@@ -28,16 +28,16 @@ Tick a box only when the task is built **and tested**. Work in order. Rules: `do
 - [x] Tests: tenancy, roles, cost hiding, unit rules, stock, labels
 
 ## Phase 1B — Billing, udhaar, returns
-- [ ] Billing calculation service (list price → promotion → manual discount → tax)
-- [ ] Payments with accounts, split, overpayment change in cash
-- [ ] Udhaar: customer, due date, balance, payment status, credit limit
-- [ ] Customers and khata ledger
-- [ ] Receive payment (vasooli) with allocation to bills
-- [ ] Hold / resume, void
-- [ ] Returns (partial/full, condition, refund methods incl. reduce udhaar), exchange, vouchers
-- [ ] Bill print (A4/A5) and WhatsApp share; return slip
-- [ ] POS billing screen (keyboard-friendly), returns screen, customers/khata screens
-- [ ] Tests: totals, discounts, change, udhaar balances, allocations, returns, void
+- [x] Billing calculation service (list price → promotion → manual discount → tax)
+- [x] Payments with accounts, split, overpayment change in cash
+- [x] Udhaar: customer, due date, balance, payment status, credit limit
+- [x] Customers and khata ledger
+- [x] Receive payment (vasooli) with allocation to bills
+- [x] Hold / resume, void
+- [x] Returns (partial/full, condition, refund methods incl. reduce udhaar), exchange, vouchers
+- [x] Bill print (A4/A5) and WhatsApp share; return slip
+- [x] POS billing screen (keyboard-friendly), returns screen, customers/khata screens
+- [x] Tests: totals, discounts, change, udhaar balances, allocations, returns, void
 
 ## Phase 1C — Promotions, reports, launch
 - [ ] Promotions with targets, best-price rule, promotion screen

@@ -188,7 +188,9 @@ Barcode and SKU are unique per store.
 - Condition per line: **Back to stock** (`return` movement) or **Damaged** (no restock; recorded as damaged loss).
 - Refund method: cash, original method/account, **store credit voucher**, or **reduce udhaar** (for credit bills, the refund first reduces `balance_due`).
 - Reports: Sales − Returns = **Net sales**. Profit drops by the profit of the returned items.
-- Exchange = return + new sale in one step; only the difference is paid or refunded.
+- Exchange = return + new sale in one step; only the difference is paid or refunded. The return's value is a payment of type "exchange" on the new bill; a bill made by exchange cannot be voided (use a return).
+- Store credit voucher: code like `V7KQ3M2X`, spent at the till as a payment. It is never paid out as cash change; voiding a bill paid by voucher puts the money back on the voucher.
+- A return can be made in any branch of the store; returned stock goes to the branch where it is returned.
 
 ## 10. Void
 
