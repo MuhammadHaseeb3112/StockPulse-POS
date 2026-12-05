@@ -15,12 +15,13 @@ class PlainDecimalField(serializers.DecimalField):
     """
     A DecimalField that takes plain numbers only. DRF's own field accepts "1e9", which let a
     cashier type an absurd amount; "NaN" and "Infinity" are refused too. Such values give the
-    error code `bad_amount`.
+    error code `bad_amount` for money, and `bad_quantity` for quantities (3 decimal places).
     """
 
     def _bad(self):
         message = BAD_NUMBER_MESSAGE
-        raise BusinessError(message, "bad_amount", fields={self.field_name or "amount": [message]})
+        code = "bad_quantity" if self.decimal_places == 3 else "bad_amount"
+        raise BusinessError(message, code, fields={self.field_name or "amount": [message]})
 
     def to_internal_value(self, data):
         if isinstance(data, str):

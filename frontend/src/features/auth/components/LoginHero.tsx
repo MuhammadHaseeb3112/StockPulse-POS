@@ -1,11 +1,8 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { canShow3D, whenIdle } from '@/lib/effects'
-
-// Separate chunk: three.js is never downloaded by work screens.
-const FabricRollScene = lazy(() => import('./FabricRollScene'))
-
-/** Static picture used when 3D is off, still loading, or fails. */
-export function StaticFabricArt() {
+/**
+ * Login picture: a light SVG fabric roll. No 3D and no extra download, so the login page
+ * opens fast on every phone and PC.
+ */
+export function LoginHero() {
   return (
     <svg viewBox="0 0 320 300" className="h-full max-h-[320px] w-full" role="img" aria-label="Fabric roll">
       <defs>
@@ -23,33 +20,5 @@ export function StaticFabricArt() {
       <ellipse cx="40" cy="105" rx="5" ry="12" fill="#c8963e" />
       <path d="M60 290 h200" stroke="#c8963e" strokeWidth="3" strokeDasharray="6 6" strokeLinecap="round" />
     </svg>
-  )
-}
-
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    return this.state.failed ? <StaticFabricArt /> : this.props.children
-  }
-}
-
-/** 3D fabric roll on strong desktops (loaded when idle), otherwise the static picture. */
-export function LoginHero() {
-  const [allowed] = useState(canShow3D)
-  // Start loading three.js only when the browser is idle, so the login form is ready first.
-  const [ready, setReady] = useState(false)
-  useEffect(() => (allowed ? whenIdle(() => setReady(true)) : undefined), [allowed])
-  if (!allowed || !ready) return <StaticFabricArt />
-  return (
-    <SceneBoundary>
-      <Suspense fallback={<StaticFabricArt />}>
-        <FabricRollScene />
-      </Suspense>
-    </SceneBoundary>
   )
 }

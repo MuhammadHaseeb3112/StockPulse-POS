@@ -2,7 +2,7 @@
 
 Base: `/api/v1/`. Auth: `Authorization: Bearer <access>`. Branch: `X-Branch-Id: <id>`. Money as strings (2 decimals), quantities as strings (up to 3 decimals). Errors: `{"code", "message", "fields"}`. Rules: `docs/BUSINESS_RULES.md`.
 
-**Numbers in requests** must be plain: `1500` or `1500.50` (a JSON number works too). `1e9`, `NaN`, `Infinity`, `1,000` and the like are refused everywhere (sales, vasooli, returns, stock, products, promotions) with `bad_amount` (400) and `fields.<name>`.
+**Numbers in requests** must be plain: `1500` or `1500.50` (a JSON number works too). `1e9`, `NaN`, `Infinity`, `1,000` and the like are refused everywhere (sales, vasooli, returns, stock, products, promotions) with 400 and `fields.<name>`: code `bad_amount` for money fields, `bad_quantity` for quantity fields.
 
 ## Auth and staff
 | Method | Path | Who | Purpose |

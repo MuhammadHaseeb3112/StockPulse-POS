@@ -28,7 +28,8 @@ class PlainNumberTests(BillingTestCase):
         r = self.sell(bill_discount="1e2")
         self.assertEqual(r.json()["code"], "bad_amount")
         r = self.sell(items=[{"variant": self.shirt.id, "quantity": "2e0"}])
-        self.assertEqual(r.json()["code"], "bad_amount")
+        self.assertEqual(r.json()["code"], "bad_quantity")
+        self.assertIn("quantity", r.json()["fields"])
         r = self.sell(items=[{"variant": self.shirt.id, "quantity": "2", "manual_discount": "Infinity"}])
         self.assertEqual(r.json()["code"], "bad_amount")
 
@@ -130,7 +131,7 @@ class ReturnNumberTests(BillingTestCase):
             {"sale": bill["id"], "items": [{"sale_item": bill["items"][0]["id"], "quantity": "1e0"}]},
             format="json",
         )
-        self.assertEqual(r.json()["code"], "bad_amount")
+        self.assertEqual(r.json()["code"], "bad_quantity")
 
 
 class StockCostNumberTests(InventoryTestCase):
@@ -142,6 +143,23 @@ class StockCostNumberTests(InventoryTestCase):
         )
         self.assertEqual(r.status_code, 400)
         self.assertEqual(r.json()["code"], "bad_amount")
+
+    def test_bad_quantity_on_stock_receive_and_adjust_says_quantity(self):
+        manager = self.client_for(self.manager)
+        r = manager.post(
+            "/api/v1/inventory/stock/receive/",
+            {"lines": [{"variant": self.shirt.id, "quantity": "1e1"}]},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["code"], "bad_quantity")
+        r = manager.post(
+            "/api/v1/inventory/stock/adjust/",
+            {"variant": self.shirt.id, "reason": "damaged", "quantity_change": "-1e1"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["code"], "bad_quantity")
 
 
 class PromotionNumberTests(PromoTestCase):
