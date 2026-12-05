@@ -1,2 +1,4 @@
+# The app pages need a login, so search engines only ever see the login page.
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /api/
