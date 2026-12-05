@@ -38,7 +38,11 @@ class StoreCreditVoucher(TenantModel):
 
     class Meta:
         ordering = ["-created_at", "-id"]
-        constraints = [models.UniqueConstraint(fields=["store", "code"], name="uniq_voucher_code_per_store")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gte=0), name="voucher_amount_not_negative"),
+            models.CheckConstraint(condition=models.Q(balance__gte=0), name="voucher_balance_not_negative"),
+            models.UniqueConstraint(fields=["store", "code"], name="uniq_voucher_code_per_store"),
+        ]
 
     def __str__(self):
         return self.code
@@ -89,6 +93,12 @@ class ReturnItem(models.Model):
     condition = models.CharField(max_length=10, choices=ItemCondition.choices)
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="returnitem_quantity_positive"),
+            models.CheckConstraint(
+                condition=models.Q(refund_amount__gte=0), name="returnitem_refund_amount_not_negative"
+            ),
+        ]
         ordering = ["ret_id", "id"]
 
     def __str__(self):

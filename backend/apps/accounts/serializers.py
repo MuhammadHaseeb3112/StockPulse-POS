@@ -1,13 +1,17 @@
+from django.conf import settings
 from drf_spectacular.utils import extend_schema_field
-from rest_framework import serializers
+from rest_framework import serializers, status
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.core.exceptions import BusinessError
 from apps.core.permissions import can_give_credit, can_see_cost
 from apps.core.roles import Role, role_at_least
 from apps.core.tenancy import allowed_branches
 from apps.tenants.serializers import BranchMiniSerializer, StoreSerializer
 
+from . import lockout
 from .authentication import check_token_still_valid, check_user_can_use_app
 from .models import User
 
@@ -16,7 +20,22 @@ from .models import User
 
 class LoginSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
-        data = super().validate(attrs)
+        username = attrs.get(self.username_field, "")
+        # On the public demo the shared demo logins must always work, so only the per-IP rate
+        # limit applies there; real stores lock a username after too many wrong passwords.
+        use_lockout = not settings.DEMO_MODE
+        if use_lockout and lockout.is_locked("api", username=username):
+            raise BusinessError(
+                lockout.LOCKED_MESSAGE, lockout.LOCKED_CODE, status_code=status.HTTP_429_TOO_MANY_REQUESTS
+            )
+        try:
+            data = super().validate(attrs)
+        except AuthenticationFailed:
+            if use_lockout:
+                lockout.record_failure("api", username=username)
+            raise
+        if use_lockout:
+            lockout.reset("api", username=username)
         check_user_can_use_app(self.user)
         data["must_change_password"] = self.user.must_change_password
         return data

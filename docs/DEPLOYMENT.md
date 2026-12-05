@@ -80,7 +80,9 @@ openssl rand -base64 48 | tr -d '\n/+='; echo     # run twice: SECRET_KEY and PO
 nano .env
 ```
 Fill in: `SITE_DOMAIN` (e.g. `140-238-1-2.sslip.io`), `ACME_EMAIL`, `SECRET_KEY`,
-`POSTGRES_PASSWORD`, and `DEMO_MODE=True` for the demo server. Save with Ctrl+O, Enter, Ctrl+X.
+`POSTGRES_PASSWORD`, `ADMIN_URL` (a secret admin path, make one with
+`echo "manage-$(openssl rand -hex 4)/"`), and `DEMO_MODE=True` for the demo server.
+Save with Ctrl+O, Enter, Ctrl+X. Keep a copy of `.env` in a password manager.
 
 ### 5. Set up the server and start
 ```bash
@@ -100,7 +102,8 @@ docker compose exec backend python manage.py createsuperuser
 ```
 Open `https://<SITE_DOMAIN>`. Demo logins: `demo` (owner), `demo_manager`, `demo_cashier`,
 password `Demo@12345` (buttons on the login page when `DEMO_MODE=True`). Super Admin:
-`https://<SITE_DOMAIN>/admin/` (create real stores there).
+`https://<SITE_DOMAIN>/<ADMIN_URL>` (create real stores there). `/admin/` only shows the app.
+The admin login locks a username or IP for 15 minutes after 5 wrong passwords.
 
 ## Shared server (a Caddy already runs there)
 
@@ -115,7 +118,7 @@ Its Caddy is `mhtalk-caddy-1`, on the Docker network `edge`. The Caddyfile is in
 1. **Domain.** Point it to the server IP (DuckDNS: create the subdomain and set the IP).
 2. **Code and settings.** Steps 3 and 4 of "First deploy", with these values in `deploy/.env`:
    `SITE_DOMAIN=<domain>`, `PROXY_NETWORK=<the Caddy's network>` (here `edge`),
-   `DEMO_MODE=True` for a demo, `GUNICORN_WORKERS=2`. `ACME_EMAIL` is not used.
+   `ADMIN_URL=<secret path>/`, `DEMO_MODE=True` for a demo, `GUNICORN_WORKERS=2`. `ACME_EMAIL` is not used.
    Find the network with `docker inspect <caddy container> --format '{{json .NetworkSettings.Networks}}'`.
 3. **Do not run `server-setup.sh`.** It changes the firewall, updates and the time zone of a server
    that other sites use. Docker is already installed.
@@ -169,11 +172,64 @@ restoring the server needs the same file.
 | See status | `docker compose ps` |
 | See errors | `docker compose logs --tail=100 backend` |
 | Backup now | `bash scripts/backup.sh` |
-| Update to new code | `bash scripts/update.sh` (takes a backup first) |
+| Update to new code | `bash scripts/update.sh` (backup, then build while the site runs, then a short restart) |
 | Restart | `docker compose restart` |
 
-Backups are in `deploy/backups/` (14 days by default). To also keep them off the server, set up rclone
-once (`rclone config`, e.g. Oracle Object Storage or Google Drive) and set `BACKUP_REMOTE` in `.env`.
+Backups are in `deploy/backups/` (14 days by default). Keep a copy off the server too (below).
+
+## Shared Caddy headers
+On a shared server the server's own Caddy is in front, and the headers in `deploy/Caddyfile` are not
+used. So the security headers are sent by nginx inside the frontend container (`deploy/nginx.conf`):
+`Content-Security-Policy`, `Permissions-Policy` (camera for barcode scanning only), `X-Frame-Options`,
+`X-Content-Type-Options`, `Referrer-Policy`. They work the same behind any proxy. HSTS still comes
+from Caddy. Check them with:
+```bash
+curl -sI https://<SITE_DOMAIN>/login | grep -iE "content-security|permissions-policy|x-frame"
+```
+If error tracking is on, set `CSP_CONNECT_EXTRA` to the Sentry host so the browser may send reports.
+
+## Uptime monitor
+Use **UptimeRobot** (free): New monitor → HTTP(s) → URL `https://<SITE_DOMAIN>/api/health/`, every
+5 minutes, alert by email (and the mobile app). The health check answers `{"status": "ok"}` only when
+Django can reach the database, so it catches a stopped app and a stopped database.
+
+## Off-server backups
+A backup on the same server is lost with the server. Copy each night's backup somewhere else:
+1. Install rclone once: `sudo apt install -y rclone` (already done by `server-setup.sh`).
+2. `rclone config` → new remote, e.g. name `gdrive`, type Google Drive (or `oci` for Oracle Object
+   Storage). Follow the questions; for Google Drive on a server answer "No" to auto config and paste
+   the code from your PC.
+3. In `deploy/.env`: `BACKUP_REMOTE=gdrive:StockPulse/backups`
+4. Test now and check the files are there:
+   ```bash
+   bash scripts/backup.sh
+   rclone ls gdrive:StockPulse/backups | tail -4
+   ```
+After that the nightly cron copies every backup. Look at `rclone ls` once a week. (Old copies are
+not deleted there; empty the folder by hand now and then.)
+
+## Monthly restore test
+A backup is only good if it restores. Once a month, restore the newest backup into a throwaway
+PostgreSQL container (the live site is not touched) and compare a few numbers:
+```bash
+cd ~/stockpulse/deploy
+latest=$(ls -t backups/db-*.dump | head -1); echo "$latest"
+docker run -d --name sp-restore-test -e POSTGRES_PASSWORD=test postgres:16-alpine
+sleep 10
+docker cp "$latest" sp-restore-test:/tmp/db.dump
+docker exec sp-restore-test createdb -U postgres restoretest
+docker exec sp-restore-test pg_restore -U postgres -d restoretest --no-owner /tmp/db.dump
+Q="SELECT (SELECT count(*) FROM sales_sale WHERE status='completed') AS bills,
+  (SELECT coalesce(sum(total),0) FROM sales_sale WHERE status='completed') AS sales_total,
+  (SELECT coalesce(sum(quantity),0) FROM inventory_stockitem) AS stock_qty,
+  (SELECT coalesce(sum(balance),0) FROM customers_customer) AS udhaar,
+  (SELECT max(created_at) FROM sales_sale) AS last_bill;"
+docker exec sp-restore-test psql -U postgres -d restoretest -c "$Q"                      # backup
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<<"$Q"     # live
+docker rm -f sp-restore-test
+```
+Bills, stock and udhaar must match the live numbers, apart from bills made since the backup time
+(`last_bill`). If the restore fails or the numbers differ, fix backups before anything else.
 
 ## Domain later
 1. Buy the domain. In its DNS add an **A record**: `demo` (or `@`) → the server's public IP.
@@ -182,6 +238,15 @@ once (`rclone config`, e.g. Oracle Object Storage or Google Drive) and set `BACK
 
 On the shared server: also change the domain in the server Caddy's block (MHTalk `deploy/Caddyfile`)
 and redeploy that Caddy.
+
+## Updating to a new version (checklist)
+1. Read what changed (new `.env` values are listed in the release notes / `deploy/env.example`).
+2. Add new values to `deploy/.env` first, then `bash scripts/update.sh`.
+3. Open the site, log in, and check `docker compose ps`.
+
+New in the hardening release (Dec 2026): `ADMIN_URL` (secret admin path), `LOGIN_RATE=5/min`,
+optional `SENTRY_DSN`, `VITE_SENTRY_DSN`, `CSP_CONNECT_EXTRA`, and `BACKUP_REMOTE` (off-server copy).
+While `ADMIN_URL` is missing the scripts print a warning and the admin stays on `/admin/`.
 
 ## Moving to another server (no data lost)
 All data is the PostgreSQL database + uploaded files (`media`) + `deploy/.env`.

@@ -1,15 +1,18 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useNavigate } from 'react-router'
-import { AppShell } from '@/components/layout/AppShell'
 import { NAV_ITEMS } from '@/components/layout/nav'
-import { Spinner } from '@/components/ui'
+import { Spinner } from '@/components/ui/Spinner'
 import { useCurrentUser } from '@/features/auth/useMe'
-import { SettingsLayout } from '@/features/settings/components/SettingsLayout'
 import { onAuthLost } from '@/lib/api'
 import { session } from '@/lib/session'
 import { roleAtLeast, type Role } from '@/lib/types'
 
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'))
+// The app shell (menus, dialogs) is a separate chunk too, so the login page stays small on phones.
+const AppShell = lazy(() => import('@/components/layout/AppShell').then((m) => ({ default: m.AppShell })))
+const SettingsLayout = lazy(() =>
+  import('@/features/settings/components/SettingsLayout').then((m) => ({ default: m.SettingsLayout })),
+)
 const FirstPasswordPage = lazy(() =>
   import('@/features/auth/pages/ChangePasswordPage').then((m) => ({ default: m.FirstPasswordPage })),
 )

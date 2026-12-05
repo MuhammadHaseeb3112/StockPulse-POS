@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.core.fields import PlainDecimalField
 from apps.sales.serializers import SaleCreateSerializer
 
 from .models import ItemCondition, RefundMethod, Return, ReturnItem, StoreCreditVoucher
@@ -10,7 +11,7 @@ MONEY = {"max_digits": 12, "decimal_places": 2}
 
 class ReturnLineInSerializer(serializers.Serializer):
     sale_item = serializers.IntegerField()
-    quantity = serializers.DecimalField(**QTY)
+    quantity = PlainDecimalField(**QTY)
     condition = serializers.ChoiceField(choices=ItemCondition.choices, default=ItemCondition.RESTOCK)
 
 
@@ -37,16 +38,16 @@ class ExchangeSerializer(ReturnCreateSerializer):
 
 class PreviewLineSerializer(serializers.Serializer):
     sale_item = serializers.IntegerField(source="sale_item.id")
-    quantity = serializers.DecimalField(**QTY)
-    refund_amount = serializers.DecimalField(**MONEY)
+    quantity = PlainDecimalField(**QTY)
+    refund_amount = PlainDecimalField(**MONEY)
     condition = serializers.CharField()
 
 
 class ReturnPreviewSerializer(serializers.Serializer):
     lines = PreviewLineSerializer(many=True)
-    refund_total = serializers.DecimalField(**MONEY)
-    udhaar_reduced = serializers.DecimalField(**MONEY)
-    available = serializers.DecimalField(**MONEY)
+    refund_total = PlainDecimalField(**MONEY)
+    udhaar_reduced = PlainDecimalField(**MONEY)
+    available = PlainDecimalField(**MONEY)
     late = serializers.BooleanField()
 
 

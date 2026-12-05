@@ -9,3 +9,4 @@ psycopg[binary]>=3.2
 redis>=5.0
 celery>=5.4
 gunicorn>=22.0
+sentry-sdk[django]>=2.0,<3

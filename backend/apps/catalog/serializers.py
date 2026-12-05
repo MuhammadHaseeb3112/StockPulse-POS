@@ -8,6 +8,7 @@ from decimal import Decimal
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.fields import PlainDecimalField
 from apps.core.permissions import can_see_cost
 
 from .models import Brand, Category, Color, Gender, Product, ProductVariant, SizeSet, Unit
@@ -119,16 +120,16 @@ class VariantSerializer(CostHidingMixin, serializers.ModelSerializer):
             "is_active",
         ]
 
-    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2))
+    @extend_schema_field(PlainDecimalField(max_digits=12, decimal_places=2))
     def get_price(self, variant):
         return f"{variant.effective_price:.2f}"
 
-    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True))
+    @extend_schema_field(PlainDecimalField(max_digits=12, decimal_places=2, allow_null=True))
     def get_effective_cost(self, variant):
         cost = variant.effective_cost
         return None if cost is None else f"{cost:.2f}"
 
-    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=3))
+    @extend_schema_field(PlainDecimalField(max_digits=12, decimal_places=3))
     def get_stock(self, variant):
         stock_map = self.context.get("stock_map", {})
         return _qty_str(stock_map.get(variant.pk))
@@ -185,19 +186,19 @@ class ProductSerializer(CostHidingMixin, serializers.ModelSerializer):
     def get_variants(self, product):
         return VariantSerializer(self._variants(product), many=True, context=self.context).data
 
-    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=3))
+    @extend_schema_field(PlainDecimalField(max_digits=12, decimal_places=3))
     def get_total_stock(self, product):
         stock_map = self.context.get("stock_map", {})
         return _qty_str(
             sum((stock_map.get(v.pk, Decimal("0")) for v in self._variants(product)), Decimal("0"))
         )
 
-    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2))
+    @extend_schema_field(PlainDecimalField(max_digits=12, decimal_places=2))
     def get_price_min(self, product):
         prices = [v.effective_price for v in self._variants(product)] or [product.sale_price]
         return f"{min(prices):.2f}"
 
-    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2))
+    @extend_schema_field(PlainDecimalField(max_digits=12, decimal_places=2))
     def get_price_max(self, product):
         prices = [v.effective_price for v in self._variants(product)] or [product.sale_price]
         return f"{max(prices):.2f}"
@@ -230,11 +231,11 @@ class ProductSerializer(CostHidingMixin, serializers.ModelSerializer):
 class VariantRowSerializer(serializers.Serializer):
     size = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
     color = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
-    quantity = serializers.DecimalField(max_digits=12, decimal_places=3, required=False, default=Decimal("0"))
-    sale_price = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
-    cost_price = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
+    quantity = PlainDecimalField(max_digits=12, decimal_places=3, required=False, default=Decimal("0"))
+    sale_price = PlainDecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
+    cost_price = PlainDecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
     barcode = serializers.CharField(max_length=40, required=False, allow_blank=True)
-    low_stock_level = serializers.DecimalField(max_digits=12, decimal_places=3, required=False)
+    low_stock_level = PlainDecimalField(max_digits=12, decimal_places=3, required=False)
 
 
 class ProductCreateSerializer(serializers.Serializer):
@@ -246,8 +247,8 @@ class ProductCreateSerializer(serializers.Serializer):
     gender = serializers.ChoiceField(choices=Gender.choices, required=False, allow_blank=True)
     fabric = serializers.CharField(max_length=60, required=False, allow_blank=True)
     season = serializers.CharField(max_length=40, required=False, allow_blank=True)
-    sale_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"))
-    cost_price = serializers.DecimalField(
+    sale_price = PlainDecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"))
+    cost_price = PlainDecimalField(
         max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False, allow_null=True
     )
     description = serializers.CharField(required=False, allow_blank=True)
@@ -263,10 +264,8 @@ class ProductUpdateSerializer(serializers.Serializer):
     gender = serializers.ChoiceField(choices=Gender.choices, required=False, allow_blank=True)
     fabric = serializers.CharField(max_length=60, required=False, allow_blank=True)
     season = serializers.CharField(max_length=40, required=False, allow_blank=True)
-    sale_price = serializers.DecimalField(
-        max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False
-    )
-    cost_price = serializers.DecimalField(
+    sale_price = PlainDecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False)
+    cost_price = PlainDecimalField(
         max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False, allow_null=True
     )
     description = serializers.CharField(required=False, allow_blank=True)
@@ -280,9 +279,9 @@ class AddVariantsSerializer(serializers.Serializer):
 class VariantUpdateSerializer(serializers.Serializer):
     sku = serializers.CharField(max_length=80, required=False)
     barcode = serializers.CharField(max_length=40, required=False)
-    sale_price = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
-    cost_price = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
-    low_stock_level = serializers.DecimalField(max_digits=12, decimal_places=3, required=False)
+    sale_price = PlainDecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
+    cost_price = PlainDecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True)
+    low_stock_level = PlainDecimalField(max_digits=12, decimal_places=3, required=False)
     is_active = serializers.BooleanField(required=False)
 
 
@@ -307,10 +306,10 @@ class LabelRowSerializer(serializers.Serializer):
     color = serializers.CharField(allow_blank=True)
     unit = serializers.CharField()
     allow_decimal = serializers.BooleanField()
-    price = serializers.DecimalField(max_digits=12, decimal_places=2)
+    price = PlainDecimalField(max_digits=12, decimal_places=2)
     sku = serializers.CharField(allow_blank=True)
     barcode = serializers.CharField()
-    stock = serializers.DecimalField(max_digits=12, decimal_places=3)
+    stock = PlainDecimalField(max_digits=12, decimal_places=3)
     copies = serializers.IntegerField()
 
 

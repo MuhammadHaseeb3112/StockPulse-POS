@@ -78,6 +78,34 @@ class Sale(TenantModel):
     class Meta:
         ordering = ["-created_at", "-id"]
         constraints = [
+            # Money on a bill is never negative (database guard, see docs/DATABASE.md).
+            models.CheckConstraint(condition=models.Q(subtotal__gte=0), name="sale_subtotal_not_negative"),
+            models.CheckConstraint(
+                condition=models.Q(promotion_discount__gte=0), name="sale_promotion_discount_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(manual_discount__gte=0), name="sale_manual_discount_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(discount_total__gte=0), name="sale_discount_total_not_negative"
+            ),
+            models.CheckConstraint(condition=models.Q(tax_total__gte=0), name="sale_tax_total_not_negative"),
+            models.CheckConstraint(condition=models.Q(total__gte=0), name="sale_total_not_negative"),
+            models.CheckConstraint(
+                condition=models.Q(received_total__gte=0), name="sale_received_total_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(change_given__gte=0), name="sale_change_given_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(paid_total__gte=0), name="sale_paid_total_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(returned_total__gte=0), name="sale_returned_total_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(balance_due__gte=0), name="sale_balance_due_not_negative"
+            ),
             models.UniqueConstraint(fields=["store", "uuid"], name="uniq_sale_uuid_per_store"),
             models.UniqueConstraint(fields=["store", "number"], name="uniq_sale_number_per_store"),
         ]
@@ -121,6 +149,18 @@ class SaleItem(models.Model):
     returned_quantity = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0"))
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="saleitem_quantity_positive"),
+            models.CheckConstraint(
+                condition=models.Q(list_price__gte=0), name="saleitem_list_price_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(line_total__gte=0), name="saleitem_line_total_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(returned_quantity__gte=0), name="saleitem_returned_quantity_not_negative"
+            ),
+        ]
         ordering = ["sale_id", "id"]
 
     def __str__(self):
@@ -142,6 +182,9 @@ class Payment(models.Model):
     )
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="payment_amount_positive"),
+        ]
         ordering = ["sale_id", "id"]
 
     def __str__(self):

@@ -578,7 +578,8 @@ export default function PosPage() {
             </div>
             <label className="flex items-center justify-between gap-3 text-sm">
               <span className="text-muted">Bill discount</span>
-              <span className="flex h-9 w-32 items-center gap-1 rounded-lg border border-line bg-surface px-2 focus-within:border-thread">
+              {/* Phones and tablets: 44px tall so the box is easy to tap. Desktop stays as it was. */}
+              <span className="flex h-11 w-32 items-center gap-1 rounded-lg border border-line bg-surface px-2 focus-within:border-thread lg:h-9">
                 <span className="text-xs text-muted">Rs</span>
                 <input
                   aria-label="Bill discount"
@@ -586,7 +587,7 @@ export default function PosPage() {
                   placeholder="0"
                   value={billDiscount}
                   onChange={(e) => setMoney(e.target.value, setBillDiscount)}
-                  className="num w-full bg-transparent text-right outline-none"
+                  className="num h-full w-full bg-transparent text-right outline-none"
                 />
               </span>
             </label>
@@ -667,7 +668,8 @@ export default function PosPage() {
                         })
                       }}
                       className={cn(
-                        'rounded-lg px-2.5 py-1.5 text-xs font-semibold',
+                        // At least 40px tall on phones and tablets; compact on desktop.
+                        'min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold lg:min-h-0 lg:px-2.5',
                         p.method === m
                           ? 'bg-ink text-linen dark:bg-thread dark:text-ink'
                           : 'bg-surface-2 text-muted',
@@ -681,7 +683,7 @@ export default function PosPage() {
                       type="button"
                       aria-label="Remove payment"
                       onClick={() => setPayments(payments.filter((x) => x.key !== p.key))}
-                      className="ml-auto grid size-7 place-items-center rounded-lg text-muted hover:text-maroon"
+                      className="ml-auto grid size-10 place-items-center rounded-lg text-muted hover:text-maroon lg:size-7"
                     >
                       <Trash2 className="size-3.5" />
                     </button>

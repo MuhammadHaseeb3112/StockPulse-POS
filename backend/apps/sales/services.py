@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.catalog.models import ProductVariant
 from apps.core.exceptions import BusinessError
-from apps.core.money import ZERO, money
+from apps.core.money import ZERO, check_payment_amount, money
 from apps.core.permissions import can_give_credit
 from apps.core.roles import Role, role_at_least
 from apps.customers.models import Customer, LedgerEntryType
@@ -17,6 +17,9 @@ from apps.tenants.services import next_document_number
 
 from .models import ACCOUNT_METHODS, Payment, PaymentMethod, PaymentStatus, Sale, SaleItem, SaleStatus
 from .pricing import price_bill
+
+# Small bills may always take this much more than their total (e.g. a 5,000 note for Rs 300).
+MIN_OVERPAY_ROOM = money("100000")
 
 
 def refresh_payment_status(sale):
@@ -147,6 +150,7 @@ def _create_sale(*, user, branch, store, data) -> Sale:
         amount = money(p["amount"])
         if amount <= 0:
             raise BusinessError("Payment amount must be more than zero.", "bad_amount")
+        check_payment_amount(amount)
         if p["method"] == PaymentMethod.VOUCHER:
             voucher = take_voucher(store, p.get("voucher_code") or p.get("reference") or "", amount)
             payments.append((PaymentMethod.VOUCHER, None, amount, voucher.code, voucher))
@@ -163,6 +167,14 @@ def _create_sale(*, user, branch, store, data) -> Sale:
     cash_like = sum((p[2] for p in payments if p[0] not in credit), ZERO)
     if change > cash_like:
         raise BusinessError("Voucher or exchange credit cannot be given back as cash.", "voucher_no_change")
+    # A bill may take at most 10 times its total (always at least total + Rs 100,000 for small bills).
+    most = max(total * 10, total + MIN_OVERPAY_ROOM)
+    if received > most:
+        raise BusinessError(
+            f"Received Rs {received:,.2f} is far more than the bill (Rs {total:,.2f}). Check the amount.",
+            "amount_too_large",
+            fields={"payments": ["Amount too large."]},
+        )
     if change > 0 and not data.get("change_confirmed"):
         raise BusinessError(
             f"Return Rs {change:,.2f} cash to the customer?",

@@ -2,10 +2,12 @@
 
 Base: `/api/v1/`. Auth: `Authorization: Bearer <access>`. Branch: `X-Branch-Id: <id>`. Money as strings (2 decimals), quantities as strings (up to 3 decimals). Errors: `{"code", "message", "fields"}`. Rules: `docs/BUSINESS_RULES.md`.
 
+**Numbers in requests** must be plain: `1500` or `1500.50` (a JSON number works too). `1e9`, `NaN`, `Infinity`, `1,000` and the like are refused everywhere (sales, vasooli, returns, stock, products, promotions) with `bad_amount` (400) and `fields.<name>`.
+
 ## Auth and staff
 | Method | Path | Who | Purpose |
 |---|---|---|---|
-| POST | `/auth/login/` | public (20/min) | `{username, password}` → `{access, refresh, must_change_password}` |
+| POST | `/auth/login/` | public (5/min per IP) | `{username, password}` → `{access, refresh, must_change_password}` |
 | POST | `/auth/refresh/` | public | `{refresh}` → new `{access, refresh}` (refresh tokens rotate) |
 | POST | `/auth/change-password/` | any | `{old_password, new_password}` → new `{access, refresh}`; other sessions end |
 | POST | `/auth/logout/` | any | `{refresh}` → 204; that refresh token stops working |
@@ -13,7 +15,7 @@ Base: `/api/v1/`. Auth: `Authorization: Bearer <access>`. Branch: `X-Branch-Id: 
 | GET/POST/PATCH | `/auth/users/` | manager+ | Staff. Owner: managers + cashiers. Manager: cashiers in own branches. `branches: [ids]`, `default_branch`, `is_active`. No delete. POST → `{user, temporary_password}` |
 | POST | `/auth/users/{id}/reset-password/` | manager+ | → `{temporary_password}`; user is logged out and must change it |
 
-Login errors (`code`): `no_active_account` (wrong username/password), `store_inactive`, `no_store` (not a store user, e.g. Super Admin), `throttled`.
+Login errors (`code`): `no_active_account` (wrong username/password), `store_inactive`, `no_store` (not a store user, e.g. Super Admin), `throttled` (429, more than `LOGIN_RATE` tries a minute from one IP), `too_many_attempts` (429, "Too many wrong passwords. Try again in 15 minutes.": 5 wrong passwords for a username lock it for 15 minutes; a correct login resets the count; not used on the demo server).
 On the public demo server (`DEMO_MODE=True`) change-password and staff reset-password return `demo_mode` (403).
 
 Any request can also fail with `store_inactive`, `user_inactive`, `session_ended` (401) or `password_change_required` (403: only `/auth/me/`, `/auth/change-password/` and `/auth/logout/` work until the password is changed).
@@ -105,7 +107,7 @@ Read and add: any store member. Change (incl. `credit_limit`): manager+. No dele
 | GET | `/customers/{id}/reminder-link/?sale=` | WhatsApp link with message *(Phase 1C)* |
 
 Vasooli goes to the chosen `sale`, otherwise to the oldest open bills first. It can never be more than what is owed.
-Error codes: `bad_phone`, `phone_taken`, `name_required`, `inactive_customer`, `bad_amount`, `bad_method`, `bad_account`, `account_required`, `nothing_due`, `bill_paid`, `more_than_due`.
+Error codes: `bad_phone`, `phone_taken`, `name_required`, `inactive_customer`, `bad_amount`, `amount_too_large` (more than `MAX_PAYMENT_AMOUNT`), `bad_method`, `bad_account`, `account_required`, `nothing_due`, `bill_paid`, `more_than_due`.
 
 ## Promotions
 | Method | Path | Who | Purpose |
@@ -171,10 +173,11 @@ Rules:
 - Cashier: total manual discount ≤ `cashier_max_discount_percent` of the price; manager/owner have no limit.
 - `customer` (id) or `customer_name` + `customer_phone` (finds or creates the customer by mobile).
 - Money received above the total is change, always given back in **cash**; the till must send `change_confirmed: true` (error `change_not_confirmed` has `fields.change`).
+- Limits: one payment line ≤ `MAX_PAYMENT_AMOUNT` (default Rs 10,000,000); total received ≤ 10 × bill total, but bill total + Rs 100,000 is always allowed (`amount_too_large`). Voucher/exchange credit never becomes change (`voucher_no_change`).
 - Anything left unpaid is udhaar: needs a customer, `due_date` (today or later), credit permission, and stays within `credit_limit` unless a manager/owner bills it.
 - Stock is taken at once (`sale` movement with cost at that moment). Void: same day, whole bill, manager/owner, reason; stock comes back (`void` movement) and udhaar is reversed.
 
-Error codes: `empty_bill`, `bad_quantity`, `quantity_must_be_whole`, `bad_discount`, `discount_limit`, `discount_on_promotion`, `bad_amount`, `bad_method`, `bad_account`, `account_required`, `customer_required`, `customer_not_found`, `bad_phone`, `due_date_required`, `bad_due_date`, `credit_not_allowed`, `credit_limit`, `change_not_confirmed`, `insufficient_stock`, `inactive_item`, `variant_not_found`, `void_too_late`, `void_has_returns`, `void_has_payments`, `already_voided`, `reason_required`, `too_many_held`.
+Error codes: `empty_bill`, `bad_quantity`, `quantity_must_be_whole`, `bad_discount`, `discount_limit`, `discount_on_promotion`, `bad_amount`, `bad_method`, `bad_account`, `account_required`, `customer_required`, `customer_not_found`, `bad_phone`, `due_date_required`, `bad_due_date`, `credit_not_allowed`, `credit_limit`, `change_not_confirmed`, `amount_too_large`, `voucher_no_change`, `insufficient_stock`, `inactive_item`, `variant_not_found`, `void_too_late`, `void_has_returns`, `void_has_payments`, `already_voided`, `reason_required`, `too_many_held`.
 
 ## Returns
 Everyone can return. A bill older than `return_days_limit` days needs a manager/owner (`late_approved`).
@@ -244,4 +247,7 @@ Error codes: `return_voided`, `return_too_late`, `empty_lines`, `item_not_on_bil
 
 Error codes: `bad_date`, `future_date`, `bad_range`, `range_too_long`, `bad_status`, `bad_group_by`.
 
-`GET /api/health/` → `{"status": "ok"}`
+`GET /api/health/` → `{"status": "ok"}` (public; used by Docker and the uptime monitor)
+
+## API schema and Swagger docs
+`/api/schema/` and `/api/docs/` are open only with `DEBUG=True` (development). In production they return 404, except for a staff user who is logged in to the Django admin (Super Admin). The Django admin itself is on the secret path `ADMIN_URL` (default `admin/` only for local work).

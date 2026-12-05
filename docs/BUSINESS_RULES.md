@@ -160,6 +160,7 @@ Barcode and SKU are unique per store.
 - Non-cash payments record **which store account** (`PaymentAccount`, set by owner, e.g. "Meezan – Owner", "JazzCash 0300…") and a reference (TID / last digits). Optional slip photo.
 - Split payments are allowed.
 - **Overpayment:** if total received > bill total, the difference is **change given back in cash**, whatever method was overpaid. Cashier confirms: "Return Rs 300 cash to customer?". Example: bill 3,700, JazzCash 4,000 → change 300 cash.
+- **Payment limits** (catch typing mistakes): one payment line at most Rs 1 crore (`MAX_PAYMENT_AMOUNT`); a bill may take at most 10 × its total, but bill total + Rs 100,000 is always allowed (e.g. a big note for a small bill). Amounts must be plain numbers (`1500` or `1500.50`).
 - Cash drawer expected = cash payments − change given − cash refunds − cash expenses.
 
 ### Udhaar (credit / khata)

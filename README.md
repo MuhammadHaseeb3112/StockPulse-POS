@@ -128,8 +128,8 @@ npm run dev                                          # http://localhost:5173 (ca
 ```
 
 - App: http://localhost:5173 (UI kit for development: http://localhost:5173/ui-kit)
-- API docs: http://localhost:8000/api/docs/
-- Django admin (Super Admin): http://localhost:8000/admin/
+- API docs: http://localhost:8000/api/docs/ (only with `DEBUG=True`; production: 404 unless logged in to the admin)
+- Django admin (Super Admin): http://localhost:8000/admin/ (path from `ADMIN_URL`; production uses a secret path)
 - Health: http://localhost:8000/api/health/
 
 Full stack in Docker (nginx + Django/Gunicorn + PostgreSQL 16 + Redis):

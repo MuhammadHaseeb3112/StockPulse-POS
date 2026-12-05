@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.core.roles import Role
@@ -42,6 +42,7 @@ class AuthFlowTests(TestCase):
         response = client.post("/api/v1/auth/refresh/", {"refresh": tokens["refresh"]}, format="json")
         self.assertEqual(response.status_code, 401)
 
+    @override_settings(DEBUG=True)  # the schema is hidden in production (see test_lockout)
     def test_api_docs_schema_builds(self):
         response = APIClient().get("/api/schema/")
         self.assertEqual(response.status_code, 200)

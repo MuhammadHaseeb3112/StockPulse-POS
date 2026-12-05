@@ -70,7 +70,7 @@ All in one transaction. Quantity must respect the unit's `allow_decimal`.
 1. Same `uuid` already saved → return it.
 2. For each line: resolve price, apply manual discount (check `allow_manual_discount_on_promo` and cashier limit), compute tax, line total. Quantity checked against unit decimals.
 3. Bill discount shared across lines by value.
-4. Payments: received_total; change = max(0, received − total), always cash, must be confirmed by the client flag `change_confirmed`.
+4. Payments: each line ≤ `MAX_PAYMENT_AMOUNT`; received_total ≤ max(10 × total, total + 100,000); change = max(0, received − total), always cash, never from voucher/exchange credit, must be confirmed by the client flag `change_confirmed`.
 5. balance_due = total − (received − change). If > 0: customer + due_date required; credit permission and credit limit checked; ledger entry `sale_credit`; customer balance updated.
 6. Bill number from DocumentCounter; save Sale, SaleItems (snapshot + unit_cost), Payments.
 7. `move_stock(sale)` per line.
@@ -113,7 +113,12 @@ All in one transaction. Quantity must respect the unit's `allow_decimal`.
 ## 7. Security
 
 - JWT access (30 min) + refresh (7 days, rotating, blacklisted after use or logout). `StockPulseJWTAuthentication` refuses users of inactive stores, users without a store, and tokens older than `User.tokens_valid_after`; while `must_change_password` is on only me / change-password / logout work.
-- Login is rate limited (`LOGIN_RATE`, default 20/min).
+- Login is rate limited per IP (`LOGIN_RATE`, default 5/min). A username is locked for 15 minutes after 5 wrong passwords (`apps.accounts.lockout`, counts in the Redis cache; a correct login resets it; off on the demo server so the shared demo logins always work).
+- Django admin is on a secret path (`ADMIN_URL`); its login has its own lockout per username and per IP (5 wrong → 15 minutes). nginx only forwards that path to Django.
+- `/api/schema/` and `/api/docs/` answer only with `DEBUG=True` or for a staff user logged in to the admin; otherwise 404.
+- Money input: plain numbers only (`apps.core.fields.PlainDecimalField`, `bad_amount`), payment limits in services, and CHECK constraints in PostgreSQL (docs/DATABASE.md).
+- Security headers come from nginx in the frontend container (CSP, Permissions-Policy, X-Frame-Options, nosniff, Referrer-Policy), so they apply behind any proxy. HSTS comes from Caddy.
+- Optional Sentry (`SENTRY_DSN`, `VITE_SENTRY_DSN`): reports are scrubbed of passwords, tokens, cookies and phone numbers before they leave (`apps.core.sentry`, `src/lib/sentry.ts`).
 - Role checks on every endpoint; limits checked again inside services.
 - Cost fields removed in serializers by role/setting.
 - Bills, returns, payments and movements are never deleted.
@@ -121,8 +126,8 @@ All in one transaction. Quantity must respect the unit's `allow_decimal`.
 
 ## 8. API rules
 
-Base `/api/v1/`, docs `/api/docs/`. Branch via `X-Branch-Id`. Money as strings with 2 decimals, quantities with up to 3. Errors `{"code", "message", "fields"}`.
+Base `/api/v1/`, docs `/api/docs/` (development or staff only). Branch via `X-Branch-Id`. Money as strings with 2 decimals, quantities with up to 3. Errors `{"code", "message", "fields"}`.
 
 ## 9. Deployment
 
-Docker Compose: nginx, backend, postgres, redis (+ celery in P2). Sentry, `/api/health/`, daily `pg_dump` with 30-day retention.
+Docker Compose: nginx, backend, postgres, redis (+ celery in P2). Optional Sentry, `/api/health/` for the uptime monitor, nightly `pg_dump` (14 days on the server, optional off-server copy with rclone). Full guide: `docs/DEPLOYMENT.md`.

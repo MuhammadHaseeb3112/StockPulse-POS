@@ -89,6 +89,7 @@ class CustomerPayment(TenantModel):
     class Meta:
         ordering = ["-created_at", "-id"]
         constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="customerpayment_amount_positive"),
             models.UniqueConstraint(fields=["store", "number"], name="uniq_customer_payment_number"),
         ]
         indexes = [models.Index(fields=["store", "branch", "created_at"], name="custpay_branch_date_idx")]

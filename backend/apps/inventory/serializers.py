@@ -3,14 +3,15 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from apps.catalog.serializers import CostHidingMixin
+from apps.core.fields import PlainDecimalField
 
 from .models import AdjustReason, StockMovement
 
 
 class StockLineSerializer(serializers.Serializer):
     variant = serializers.IntegerField()
-    quantity = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
-    unit_cost = serializers.DecimalField(
+    quantity = PlainDecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
+    unit_cost = PlainDecimalField(
         max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False, allow_null=True
     )
 
@@ -24,16 +25,14 @@ class ReceiveSerializer(serializers.Serializer):
 class AdjustSerializer(serializers.Serializer):
     variant = serializers.IntegerField()
     reason = serializers.ChoiceField(choices=AdjustReason.choices)
-    quantity_change = serializers.DecimalField(
-        max_digits=12, decimal_places=3, required=False, allow_null=True
-    )
-    counted = serializers.DecimalField(max_digits=12, decimal_places=3, required=False, allow_null=True)
+    quantity_change = PlainDecimalField(max_digits=12, decimal_places=3, required=False, allow_null=True)
+    counted = PlainDecimalField(max_digits=12, decimal_places=3, required=False, allow_null=True)
     note = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
 
 
 class TransferLineSerializer(serializers.Serializer):
     variant = serializers.IntegerField()
-    quantity = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
+    quantity = PlainDecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
 
 
 class TransferSerializer(serializers.Serializer):
@@ -50,7 +49,7 @@ class MovementSerializer(CostHidingMixin, serializers.ModelSerializer):
     unit = serializers.CharField(source="variant.product.unit.short_name", read_only=True)
     branch_code = serializers.CharField(source="branch.code", read_only=True)
     user_name = serializers.SerializerMethodField()
-    cost_price = serializers.DecimalField(source="unit_cost", max_digits=12, decimal_places=2, read_only=True)
+    cost_price = PlainDecimalField(source="unit_cost", max_digits=12, decimal_places=2, read_only=True)
 
     class Meta:
         model = StockMovement

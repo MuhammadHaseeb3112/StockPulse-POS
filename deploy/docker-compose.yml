@@ -62,6 +62,7 @@ services:
       # Caddy → nginx → Django: two proxies in front (real client IP for login limits).
       NUM_PROXIES: "2"
       DEMO_MODE: ${DEMO_MODE:-False}
+      ADMIN_URL: ${ADMIN_URL:-admin/}
     command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "${GUNICORN_WORKERS:-3}", "--timeout", "60", "--access-logfile", "-"]
     volumes:
       - static:/app/staticfiles
@@ -84,9 +85,14 @@ services:
       args:
         VITE_API_URL: /api/v1
         VITE_DEMO_MODE: ${DEMO_MODE:-false}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
     restart: unless-stopped
+    environment:
+      ADMIN_URL: ${ADMIN_URL:-admin/}
+      CSP_CONNECT_EXTRA: ${CSP_CONNECT_EXTRA:-}
     volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # A template: nginx fills in ${ADMIN_URL} when the container starts.
+      - ./nginx.conf:/etc/nginx/templates/default.conf.template:ro
       - static:/usr/share/nginx/static:ro
       - media:/usr/share/nginx/media:ro
     networks:

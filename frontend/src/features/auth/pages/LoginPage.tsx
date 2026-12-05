@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { Button, Input } from '@/components/ui'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import { ApiError, login } from '@/lib/api'
 import { session } from '@/lib/session'
 import { AuthLayout, authCardClass } from '../components/AuthLayout'
@@ -24,6 +25,7 @@ const LOGIN_ERRORS: Record<string, string> = {
   store_inactive: 'This store is not active. Please contact StockPulse support.',
   no_store: 'This account cannot use the app.',
   throttled: 'Too many tries. Please wait a minute and try again.',
+  too_many_attempts: 'Too many wrong passwords. Try again in 15 minutes.',
 }
 
 export default function LoginPage() {
