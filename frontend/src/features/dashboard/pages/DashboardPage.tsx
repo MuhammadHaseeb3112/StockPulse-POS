@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { FabricRollIcon, ShirtFoldIcon } from '@/components/icons/ClothingIcons'
+import { FabricRollIcon } from '@/components/icons/ClothingIcons'
 import { Button, Card, EmptyState, Spinner, StatCard } from '@/components/ui'
 import { useCurrentUser } from '@/features/auth/useMe'
 import { CategoryBars, SalesBarChart } from '@/features/reports/components/BarChart'
@@ -193,11 +193,6 @@ function ManagerDashboard({ me }: { me: Me }) {
       ) : (
         <div className={cn('space-y-6 transition-opacity', dash.isPlaceholderData && 'opacity-60')}>
           <Card className="dark:bg-ink-800 relative overflow-hidden bg-ink p-5 text-linen sm:p-6">
-            <ShirtFoldIcon
-              size={140}
-              className="pointer-events-none absolute -right-6 -bottom-8 text-thread/15"
-              aria-hidden
-            />
             <p className="text-sm font-semibold text-thread">Today&apos;s sales</p>
             <p className="num mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl">
               {formatMoney(dash.data.today.sales)}
