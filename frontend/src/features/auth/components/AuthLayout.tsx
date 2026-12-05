@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Logo } from '@/components/layout/Logo'
 import { LoginHero } from './LoginHero'
 
-/** Login and first-login password screens: brand panel with the 3D fabric roll + a form card. */
+/** Login and first-login password screens: brand panel with the fabric roll picture + a form card. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
@@ -23,11 +23,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="relative z-10 hidden p-8 lg:block">
           <p className="max-w-md text-3xl leading-tight font-extrabold">
-            Every piece, every meter, <span className="text-thread">every rupee</span> — in one place.
+            Every item, every sale, <span className="text-thread">every rupee</span> — in one place.
           </p>
           <div className="tape-divider mt-5 max-w-md" />
           <p className="mt-4 max-w-md text-linen/70">
-            Billing, stock, udhaar and reports made for clothing stores.
+            Billing, stock, udhaar and reports made for your business.
           </p>
         </div>
       </section>
