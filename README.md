@@ -48,6 +48,7 @@ Point of sale (POS) and store management software for clothing and garment store
 | `docs/API.md` | API endpoints and request/response rules |
 | `docs/FEATURES.md` | Full feature list by module |
 | `docs/ROADMAP.md` | Phases from MVP to full product, with progress checkboxes |
+| `docs/DEPLOYMENT.md` | Server setup, HTTPS, backups, updates, moving servers, demo server |
 | `docs/CODING_STANDARDS.md` | How code is written in this project |
 | `docs/BUSINESS_PLAN.md` | Pricing plans and how to sell |
 

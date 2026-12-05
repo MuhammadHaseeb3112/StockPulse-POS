@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { UdhaarCustomerRow } from '@/lib/types'
-import { customerReminderText, isoDate, presetRange } from './ranges'
+import { customerReminderText, isoDate, presetRange, rangeLabel } from './ranges'
 
 describe('report ranges', () => {
   const now = new Date(2026, 11, 5, 15, 30) // 5 Dec 2026, 3:30 pm
@@ -13,6 +13,18 @@ describe('report ranges', () => {
     expect(presetRange('month', now)).toEqual({ from: '2026-12-01', to: '2026-12-05' })
     expect(presetRange('last_month', now)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
     expect(presetRange('last_month', new Date(2026, 0, 10))).toEqual({ from: '2025-12-01', to: '2025-12-31' })
+  })
+
+  it('labels the exact period with dates, times and day count', () => {
+    expect(rangeLabel(presetRange('last7', now), now)).toBe(
+      'Sun, 29 Nov 2026, 12:00 AM – Sat, 5 Dec 2026, 3:30 PM (now) · 7 days',
+    )
+    expect(rangeLabel(presetRange('last_month', now), now)).toBe(
+      'Sun, 1 Nov 2026, 12:00 AM – Mon, 30 Nov 2026, 11:59 PM · 30 days',
+    )
+    expect(rangeLabel(presetRange('yesterday', now), now)).toBe(
+      'Fri, 4 Dec 2026, 12:00 AM – Fri, 4 Dec 2026, 11:59 PM · 1 day',
+    )
   })
 
   it('writes one reminder for all bills of a customer', () => {

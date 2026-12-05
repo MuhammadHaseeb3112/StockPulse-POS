@@ -14,6 +14,8 @@ Base: `/api/v1/`. Auth: `Authorization: Bearer <access>`. Branch: `X-Branch-Id: 
 | POST | `/auth/users/{id}/reset-password/` | manager+ | → `{temporary_password}`; user is logged out and must change it |
 
 Login errors (`code`): `no_active_account` (wrong username/password), `store_inactive`, `no_store` (not a store user, e.g. Super Admin), `throttled`.
+On the public demo server (`DEMO_MODE=True`) change-password and staff reset-password return `demo_mode` (403).
+
 Any request can also fail with `store_inactive`, `user_inactive`, `session_ended` (401) or `password_change_required` (403: only `/auth/me/`, `/auth/change-password/` and `/auth/logout/` work until the password is changed).
 
 `/auth/me/` → `permissions`: `is_owner`, `is_manager`, `can_see_cost`, `can_give_credit`, `can_manage_staff`, `can_edit_store`.

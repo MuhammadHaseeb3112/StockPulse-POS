@@ -38,6 +38,38 @@ export function presetRange(preset: RangePreset, now = new Date()): { from: stri
   }
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function parseIso(value: string): Date {
+  const [y, m, d] = value.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+/** "Sat, 29 Nov 2026" */
+export function formatDay(d: Date): string {
+  return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+}
+
+/** "10:26 AM" */
+export function formatTime(d: Date): string {
+  const h = d.getHours() % 12 || 12
+  return `${h}:${pad(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`
+}
+
+/**
+ * The exact period a report covers, with times:
+ * "Sat, 29 Nov 2026, 12:00 AM – Sat, 5 Dec 2026, 10:26 AM (now) · 7 days".
+ * A range that ends today stops at the current time; past days run to 11:59 PM.
+ */
+export function rangeLabel(range: { from: string; to: string }, now = new Date()): string {
+  const from = parseIso(range.from)
+  const to = parseIso(range.to)
+  const days = Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1
+  const endTime = range.to === isoDate(now) ? `${formatTime(now)} (now)` : '11:59 PM'
+  return `${formatDay(from)}, 12:00 AM – ${formatDay(to)}, ${endTime} · ${days} day${days === 1 ? '' : 's'}`
+}
+
 /** One WhatsApp reminder for all unpaid bills of a customer (Roman Urdu, like the bill reminder). */
 export function customerReminderText(
   row: UdhaarCustomerRow,

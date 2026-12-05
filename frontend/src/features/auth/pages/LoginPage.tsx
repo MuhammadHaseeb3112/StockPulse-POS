@@ -8,6 +8,15 @@ import { session } from '@/lib/session'
 import { AuthLayout, authCardClass } from '../components/AuthLayout'
 import { PasswordToggle } from '../components/PasswordToggle'
 
+/** Public demo server only (build with VITE_DEMO_MODE=true): one-tap demo logins. */
+const DEMO_MODE = String(import.meta.env.VITE_DEMO_MODE ?? '').toLowerCase() === 'true'
+const DEMO_PASSWORD = 'Demo@12345'
+const DEMO_LOGINS = [
+  { role: 'Owner', username: 'demo' },
+  { role: 'Manager', username: 'demo_manager' },
+  { role: 'Cashier', username: 'demo_cashier' },
+]
+
 type LocationState = { from?: string; expired?: boolean } | null
 
 const LOGIN_ERRORS: Record<string, string> = {
@@ -93,7 +102,33 @@ export default function LoginPage() {
           {!loading && <LogIn className="size-5" aria-hidden />}
           Log in
         </Button>
-        <p className="mt-4 text-center text-xs text-muted">Forgot your password? Ask your store owner.</p>
+        {DEMO_MODE ? (
+          <div className="mt-5 rounded-2xl border border-dashed border-thread p-3">
+            <p className="text-center text-xs font-semibold text-muted">
+              Demo store · try it as (password {DEMO_PASSWORD})
+            </p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {DEMO_LOGINS.map((d) => (
+                <Button
+                  key={d.username}
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setUsername(d.username)
+                    setPassword(DEMO_PASSWORD)
+                    setError(null)
+                  }}
+                >
+                  {d.role}
+                </Button>
+              ))}
+            </div>
+            <p className="mt-2 text-center text-xs text-muted">Demo data resets every night.</p>
+          </div>
+        ) : (
+          <p className="mt-4 text-center text-xs text-muted">Forgot your password? Ask your store owner.</p>
+        )}
       </form>
     </AuthLayout>
   )

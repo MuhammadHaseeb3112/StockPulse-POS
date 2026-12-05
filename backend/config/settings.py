@@ -139,6 +139,9 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"login": env("LOGIN_RATE", default="20/min")},
+    # Proxies in front of Django (production: Caddy → nginx = 2). Used to find the real client IP
+    # for login rate limits. Leave empty when Django is reached directly.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=None),
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     # Money and quantities always travel as strings.
@@ -189,6 +192,18 @@ CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 
 if env("CACHE_URL", default=""):
     CACHES = {"default": env.cache("CACHE_URL")}
+elif env("CACHE_REDIS_URL", default=""):
+    # Django's own Redis cache (no extra package). Shared by all Gunicorn workers, so login
+    # rate limits count correctly.
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": env("CACHE_REDIS_URL"),
+        }
+    }
+
+# Public demo server: passwords cannot be changed (shared demo logins); data is reset every night.
+DEMO_MODE = env.bool("DEMO_MODE", default=False)
 
 # ------------------------------------------------------------------------ security
 if not DEBUG:

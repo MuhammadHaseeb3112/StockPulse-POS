@@ -10,6 +10,7 @@ Rules (docs/BUSINESS_RULES.md §1):
 
 import secrets
 
+from django.conf import settings
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -245,8 +246,14 @@ def update_staff(
 
 
 @transaction.atomic
+def _no_password_change_in_demo() -> None:
+    if settings.DEMO_MODE:
+        raise _forbidden("Passwords cannot be changed in the demo.", "demo_mode")
+
+
 def reset_password(*, actor: User, user: User) -> str:
     """Give the user a new temporary password and log them out everywhere."""
+    _no_password_change_in_demo()
     _check_can_manage(actor, user)
     if actor.pk == user.pk:
         raise _forbidden("Use Change password for your own account.", "cannot_change_self")
@@ -261,6 +268,7 @@ def reset_password(*, actor: User, user: User) -> str:
 @transaction.atomic
 def change_password(*, user: User, old_password: str, new_password: str) -> dict:
     """User changes own password. Other sessions end; returns fresh tokens for this one."""
+    _no_password_change_in_demo()
     if not user.check_password(old_password or ""):
         raise BusinessError(
             "Current password is wrong.", "wrong_password", fields={"old_password": ["Wrong password."]}
