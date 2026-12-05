@@ -76,17 +76,40 @@ def scrub_event(event, hint=None):
     return event
 
 
-def init_sentry(dsn: str, *, environment: str, release: str = "") -> None:
+def clean_dsn(value: str) -> str:
+    """
+    Tidy a DSN pasted into .env: drop spaces, quotes, a trailing comma and a leading "dsn=",
+    which are easy to copy from Sentry's code sample by mistake.
+    """
+    dsn = (value or "").strip()
+    if dsn.lower().startswith("dsn="):
+        dsn = dsn[4:].strip()
+    return dsn.strip().rstrip(",").strip().strip("\"'").strip()
+
+
+def init_sentry(dsn: str, *, environment: str, release: str = "") -> bool:
+    """
+    Turn on Sentry. A wrong DSN must never stop the shop's app from starting, so it only logs a
+    warning and returns False.
+    """
+    import logging
+
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
+    from sentry_sdk.utils import BadDsn
 
-    sentry_sdk.init(
-        dsn=dsn,
-        environment=environment,
-        release=release or None,
-        integrations=[DjangoIntegration()],
-        send_default_pii=False,
-        include_local_variables=False,
-        before_send=scrub_event,
-        traces_sample_rate=0.0,
-    )
+    try:
+        sentry_sdk.init(
+            dsn=clean_dsn(dsn),
+            environment=environment,
+            release=release or None,
+            integrations=[DjangoIntegration()],
+            send_default_pii=False,
+            include_local_variables=False,
+            before_send=scrub_event,
+            traces_sample_rate=0.0,
+        )
+    except BadDsn as exc:
+        logging.getLogger(__name__).warning("Sentry is off: SENTRY_DSN is not valid (%s).", exc)
+        return False
+    return True

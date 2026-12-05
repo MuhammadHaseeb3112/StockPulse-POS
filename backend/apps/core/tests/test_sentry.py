@@ -2,7 +2,7 @@
 
 from django.test import SimpleTestCase
 
-from apps.core.sentry import REDACTED, scrub_event
+from apps.core.sentry import REDACTED, clean_dsn, init_sentry, scrub_event
 
 
 class ScrubTests(SimpleTestCase):
@@ -49,4 +49,26 @@ class ScrubTests(SimpleTestCase):
         from django.conf import settings
 
         self.assertEqual(settings.SENTRY_DSN, "")
+        self.assertFalse(sentry_sdk.is_initialized())
+
+
+class DsnTests(SimpleTestCase):
+    GOOD = "https://abc123@o1.ingest.us.sentry.io/42"
+
+    def test_pasted_dsn_is_cleaned(self):
+        for pasted in [
+            self.GOOD,
+            f" {self.GOOD} ",
+            f'"{self.GOOD}"',
+            f'"{self.GOOD}",',
+            f'dsn="{self.GOOD}",',
+            f"'{self.GOOD}'",
+        ]:
+            self.assertEqual(clean_dsn(pasted), self.GOOD, pasted)
+
+    def test_bad_dsn_does_not_stop_the_app(self):
+        import sentry_sdk
+
+        with self.assertLogs("apps.core.sentry", level="WARNING"):
+            self.assertFalse(init_sentry("not a dsn", environment="test"))
         self.assertFalse(sentry_sdk.is_initialized())

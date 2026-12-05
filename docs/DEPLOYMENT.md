@@ -188,6 +188,19 @@ curl -sI https://<SITE_DOMAIN>/login | grep -iE "content-security|permissions-po
 ```
 If error tracking is on, set `CSP_CONNECT_EXTRA` to the Sentry host so the browser may send reports.
 
+Sentry values in `deploy/.env` are plain, one per line, with no quotes, commas or comments:
+
+```
+SENTRY_DSN=https://<key>@o<org>.ingest.us.sentry.io/<backend project id>
+VITE_SENTRY_DSN=https://<key>@o<org>.ingest.us.sentry.io/<frontend project id>
+CSP_CONNECT_EXTRA=https://o<org>.ingest.us.sentry.io
+```
+
+A wrong `SENTRY_DSN` no longer stops the app: Django logs "Sentry is off: SENTRY_DSN is not valid" and
+starts without Sentry. Check with `docker compose logs --tail=20 backend`. After changing only
+`SENTRY_DSN`, `docker compose up -d backend` is enough; `VITE_SENTRY_DSN` and `CSP_CONNECT_EXTRA`
+need `bash scripts/update.sh` (the frontend is rebuilt).
+
 ## Uptime monitor
 Use **UptimeRobot** (free): New monitor → HTTP(s) → URL `https://<SITE_DOMAIN>/api/health/`, every
 5 minutes, alert by email (and the mobile app). The health check answers `{"status": "ok"}` only when
