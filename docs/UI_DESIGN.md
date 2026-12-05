@@ -5,7 +5,7 @@ Goal: a POS that feels made **for clothing shops** — unique, attractive and mo
 ## 1. Principles
 
 1. **Speed first on work screens.** Billing, returns and stock screens must open fast and work with keyboard and scanner only. Beauty never slows these screens.
-2. **Wow on the edges.** Login, dashboard header, empty states, onboarding and the marketing site carry the strong visual identity and 3D.
+2. **Wow on the edges.** Login, dashboard header, empty states, onboarding and the marketing site carry the strong visual identity with light SVG art and CSS motion (no 3D).
 3. **Fully responsive.** Every screen works on phone (360 px), tablet (768 px) and desktop (1280 px+). Billing is designed for desktop/tablet first; owner screens (dashboard, reports, udhaar) for phone first.
 4. **Simple words, big targets.** Simple English labels, touch targets ≥ 44 px, clear numbers (prices large and bold).
 5. **One look everywhere.** All colors, spacing and fonts come from design tokens, not one-off values.
@@ -36,23 +36,21 @@ Final values are checked for contrast (WCAG AA) before use.
 
 **Typography:** a clean geometric sans (e.g. Manrope or Inter) for UI; tabular numbers for prices and quantities. Urdu font (Noto Nastaliq Urdu) for Urdu receipts in Phase 2.
 
-## 3. 3D usage
+## 3. Visuals and motion (no 3D)
 
-3D is used to make the product feel premium, **only where it does not slow work**.
+The app has **no 3D** (decided 5 Dec 2026). The old login 3D scene (three.js, ~850 KB) blocked phones for most of a second, so speed on cheap phones won over looks.
 
-| Place | 3D idea |
+| Place | Visual |
 |---|---|
-| Login / first-login password screen | Slowly rotating fabric roll or mannequin with a shirt, soft lighting |
-| Dashboard header (owner) | Small animated 3D garment or rotating hanger; numbers float beside it |
-| Empty states (no products, no udhaar) | Small 3D hanger / folded clothes |
-| Marketing website (Phase 3) | Hero scene: clothes on a rack, fabric unrolling |
+| Login / first-login password screen | Static SVG fabric roll in the clothing theme |
+| Dashboard header (owner) | Clothing icons and numbers, no heavy graphics |
+| Empty states (no products, no udhaar) | Small SVG icons (hanger, folded clothes) |
+| Marketing website (Phase 3) | Images and SVG; keep pages light |
 
 Rules:
-- Library: `@react-three/fiber` + `@react-three/drei`, **lazy-loaded** (separate chunk) so billing never downloads it.
-- Models as compressed GLB (Draco/meshopt), under ~1–2 MB each, low poly with baked lighting. Models can be made in Blender by the owner.
-- Show a static image fallback on weak devices, when WebGL is missing, or when the user turns on **"Reduce effects"** (setting, also respects `prefers-reduced-motion`).
-- **No 3D on**: billing, returns, stock, product grid, labels, reports tables.
-- Light motion elsewhere: small hover lifts, smooth page transitions (CSS on work screens; Framer Motion only on the dashboard/marketing), never longer than ~250 ms.
+- Use inline SVG and CSS only. No WebGL, three.js or other heavy graphics libraries.
+- Light motion: small hover lifts and smooth page transitions (CSS on work screens; Framer Motion only on the dashboard/marketing), never longer than ~250 ms, and respect `prefers-reduced-motion`.
+- Billing, returns, stock, product grid, labels and report tables stay plain and fast.
 
 ## 4. Screen layout
 
@@ -83,7 +81,7 @@ Rules:
 - Radix UI primitives for accessible dialogs, menus, tabs.
 - Icons: Lucide + custom clothing icons (`components/icons/ClothingIcons.tsx`: hanger, fabric roll, measuring tape, needle, shirt).
 - Charts: small CSS/SVG charts in `features/reports/components/BarChart.tsx` (no chart library, light on low-end PCs). Add Recharts only if a report needs more.
-- Animations: CSS keyframes (`animate-fade-in`, `animate-rise-in`), Framer Motion (small, non-work screens), 3D: react-three-fiber (lazy).
+- Animations: CSS keyframes (`animate-fade-in`, `animate-rise-in`), Framer Motion (small, non-work screens). No 3D.
 - Shared components (`components/ui`): Button, Input, MoneyInput, QtyInput, Card, StatCard, Badge (Paid / Partial / Unpaid / Voided / Promo), Modal (bottom sheet on phone), Tabs, Table, EmptyState, Spinner. Select, Textarea, Switch, ChipGroup (multi-select chips) and `toast()` are in `components/ui` too. Still to add when needed: Drawer.
 - Development page `/ui-kit` shows every base component (hidden in production builds).
 
@@ -92,5 +90,5 @@ Rules:
 - Works at 360, 768, 1280 px widths.
 - Usable with keyboard only (billing must be).
 - Loading, empty and error states designed.
-- Lighthouse performance ≥ 90 on the billing page (no 3D, no heavy images).
+- Lighthouse performance ≥ 90 on the billing and login pages, on mobile too (no 3D, no heavy images).
 - Text contrast AA.

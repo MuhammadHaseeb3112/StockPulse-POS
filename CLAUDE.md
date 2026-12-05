@@ -16,7 +16,7 @@ StockPulse is a commercial POS and store management SaaS for clothing stores (si
 
 - Backend: Python 3.12, Django 5, DRF, SimpleJWT, django-filter, drf-spectacular, Celery + Redis
 - Database: PostgreSQL 16 (SQLite only for quick local runs/tests)
-- Frontend: React 18 + Vite + TypeScript, Tailwind CSS, Radix UI, TanStack Query, React Router, Framer Motion, react-three-fiber (lazy, only outside work screens)
+- Frontend: React 18 + Vite + TypeScript, Tailwind CSS, Radix UI, TanStack Query, React Router, Framer Motion (no 3D)
 - Deployment: Docker Compose, Nginx, Gunicorn
 - No mobile app for now.
 
@@ -74,7 +74,7 @@ Services raise `BusinessError(message, code)`. The API always returns `{"code", 
 
 ## UI
 
-Follow `docs/UI_DESIGN.md`: clothing theme (ink / thread / linen), fully responsive (phone, tablet, desktop), unique and attractive, 3D only on login, dashboard header, empty states and the marketing site. Billing and other work screens stay fast, keyboard-friendly and free of 3D.
+Follow `docs/UI_DESIGN.md`: clothing theme (ink / thread / linen), fully responsive (phone, tablet, desktop), unique and attractive, with light SVG/CSS visuals only (no 3D, so phones stay fast). Billing and other work screens stay fast, keyboard-friendly and free of 3D.
 
 ## Working rules for Claude
 

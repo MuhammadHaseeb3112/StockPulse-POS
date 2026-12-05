@@ -30,7 +30,6 @@ Point of sale (POS) and store management software for clothing and garment store
 | Auth | JWT (SimpleJWT, rotating refresh tokens), role-based permissions |
 | API docs | drf-spectacular (OpenAPI / Swagger) |
 | Frontend | React 18, Vite, TypeScript, Tailwind CSS 4, Radix UI, TanStack Query, React Router 7 |
-| 3D (login only) | react-three-fiber + drei, lazy-loaded |
 | Offline | PWA: service worker + IndexedDB |
 | Printing | 80mm / 58mm thermal receipts, Code128 barcode labels |
 | Deployment | Docker Compose, Nginx, Gunicorn |
@@ -42,7 +41,7 @@ Point of sale (POS) and store management software for clothing and garment store
 | `README.md` | This overview |
 | `CLAUDE.md` | Rules for Claude: stack, commands, structure, conventions |
 | `docs/BUSINESS_RULES.md` | How the shop works: roles, cost, units, products, stock, billing, udhaar, returns, void, promotions, profit |
-| `docs/UI_DESIGN.md` | Look and feel: clothing theme, colors, responsive layout, 3D rules, key screens |
+| `docs/UI_DESIGN.md` | Look and feel: clothing theme, colors, responsive layout, visuals (no 3D), key screens |
 | `docs/ARCHITECTURE.md` | System design, apps, multi-tenancy, key flows, offline, printing, security |
 | `docs/DATABASE.md` | Tables, fields and relations |
 | `docs/API.md` | API endpoints and request/response rules |

@@ -141,7 +141,9 @@ export function Switch({ label, description, checked, onCheckedChange, disabled,
         onCheckedChange={onCheckedChange}
         disabled={disabled}
         className={cn(
+          // The switch looks 28px tall, but its tap area is 44px (before: layer) for fingers on phones.
           'relative mt-0.5 h-7 w-12 shrink-0 rounded-full border border-line bg-surface-2 transition-colors',
+          "before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']",
           'disabled:opacity-50 data-[state=checked]:border-fern data-[state=checked]:bg-fern',
         )}
       >

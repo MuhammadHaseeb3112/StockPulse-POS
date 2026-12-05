@@ -22,7 +22,7 @@ export function Toggle<T extends string | number>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'h-8 rounded-lg px-3 text-sm font-semibold whitespace-nowrap',
+            'h-10 rounded-lg px-3 text-sm font-semibold whitespace-nowrap lg:h-8',
             value === o.value ? 'bg-surface text-text shadow-sm' : 'text-muted',
           )}
         >
