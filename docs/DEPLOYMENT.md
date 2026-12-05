@@ -218,8 +218,10 @@ A backup on the same server is lost with the server. Copy each night's backup so
    bash scripts/backup.sh
    rclone ls gdrive:StockPulse/backups | tail -4
    ```
-After that the nightly cron copies every backup. Look at `rclone ls` once a week. (Old copies are
-not deleted there; empty the folder by hand now and then.)
+After that the nightly cron copies every backup. Look at `rclone ls` once a week. Copies older than
+`BACKUP_REMOTE_KEEP_DAYS` days (default 30) are deleted there for good (not moved to the Drive
+trash), so a free 15 GB Drive does not fill up. Only `db-*.dump` and `media-*.tar.gz` files are
+touched. Set it to `0` to keep every copy. Check free space with `rclone about gdrive:`.
 
 ## Monthly restore test
 A backup is only good if it restores. Once a month, restore the newest backup into a throwaway
