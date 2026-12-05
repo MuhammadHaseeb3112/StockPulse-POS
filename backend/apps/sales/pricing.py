@@ -7,18 +7,13 @@ Order per line: list price × qty → promotion → manual discount (line + shar
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from django.utils import timezone
+
 from apps.core.exceptions import BusinessError
 from apps.core.money import ZERO, money, qty
+from apps.promotions.selectors import PromotionFinder
 
 HUNDRED = Decimal("100")
-
-
-def promotion_for(variant, branch, at):
-    """Best active promotion for a variant: (name, discount per unit) or None.
-
-    Promotions arrive in Phase 1C; until then no line has a promotion.
-    """
-    return None
 
 
 @dataclass
@@ -27,6 +22,7 @@ class PricedLine:
     quantity: Decimal
     list_price: Decimal
     gross: Decimal
+    promotion: object = None
     promotion_name: str = ""
     promotion_discount: Decimal = ZERO
     line_discount: Decimal = ZERO
@@ -72,6 +68,7 @@ def price_bill(*, store, branch, items, bill_discount="0", at=None) -> PricedBil
     if not items:
         raise BusinessError("Add at least one item.", "empty_bill")
     bill = PricedBill()
+    promotions = PromotionFinder(store, branch, at or timezone.now())
     for item in items:
         variant = item["variant"]
         _check_variant(variant, store.id)
@@ -83,11 +80,11 @@ def price_bill(*, store, branch, items, bill_discount="0", at=None) -> PricedBil
         line = PricedLine(
             variant=variant, quantity=quantity, list_price=list_price, gross=money(list_price * quantity)
         )
-        promo = promotion_for(variant, branch, at)
+        promo = promotions.best(variant, list_price)
         if promo:
-            name, per_unit = promo
-            line.promotion_name = name
-            line.promotion_discount = min(money(per_unit * quantity), line.gross)
+            line.promotion = promo.promotion
+            line.promotion_name = promo.promotion.name
+            line.promotion_discount = min(money(promo.discount * quantity), line.gross)
         discount = money(item.get("manual_discount") or "0")
         if discount < 0:
             raise BusinessError("Discount cannot be negative.", "bad_discount")

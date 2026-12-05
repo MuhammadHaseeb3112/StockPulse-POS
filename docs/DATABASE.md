@@ -26,6 +26,7 @@ Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Prod
 |---|---|
 | name, phone, address, ntn | |
 | currency | always `PKR` (Pakistan only); stored, never shown or editable |
+| store_type | `clothing` (default) / `footwear` / `both`. Super Admin only. Decides seeded units/size sets and the "Fabric"/"Material" label |
 | tax_rate, prices_include_tax | default 0, true |
 | is_active | false = users cannot log in (unpaid) |
 | cashier_max_discount_percent | default 10 |
@@ -43,6 +44,8 @@ Store ─┬─< Branch ─┬─< StockItem >── ProductVariant >── Prod
 **DocumentCounter**: branch, doc_type (`sale`, `return`, `transfer`, `payment`), last_number. UNIQUE(branch, doc_type). Locked with `SELECT … FOR UPDATE`.
 
 **PaymentAccount** T: name ("Meezan – Owner", UNIQUE per store), account_type (`cash`, `bank`, `jazzcash`, `easypaisa`, `card`), account_number (display, optional), is_active.
+
+**DemoRecord** (store FK, not a business table): model label (e.g. `sales.sale`), object_id, created_at. UNIQUE(model, object_id). One row for every row `manage.py seed_demo` made; `seed_demo --reset` deletes only these rows and stops (deleting nothing) if the store's own data uses one of them.
 
 **Subscription** (Phase 3): store, plan, status, starts_at, ends_at, max_branches, max_users.
 
@@ -65,9 +68,9 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 
 ## catalog
 
-**Unit** T: name, short_name, allow_decimal. UNIQUE(store, name). Seeded: Piece (no decimal), Meter, Yard.
+**Unit** T: name, short_name, allow_decimal. UNIQUE(store, name). Seeded by store type: clothing/both = Piece (no decimal), Meter, Yard; footwear = Piece only.
 
-**SizeSet** T: name, values (JSON list, ordered). Seeded: Shirt sizes, Pant waist, Kids age, Fabric width.
+**SizeSet** T: name, values (JSON list, ordered). Seeded by store type: clothing = Shirt sizes, Pant waist, Kids age, Fabric width; footwear = Men shoes (UK), Women shoes (UK), Kids shoes, Shoes (EU); both = all.
 
 **Color** T: name. UNIQUE(store, lower(name)).
 
@@ -82,7 +85,7 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | category, brand | nullable |
 | unit | FK Unit, **locked after first movement** |
 | gender | men / women / kids / unisex |
-| fabric, season | text |
+| fabric, season | text. `fabric` is shown as "Material" in footwear stores (e.g. Leather, Rexine) |
 | sale_price | base price |
 | cost_price | base cost, **nullable** |
 | description, is_active | |
@@ -178,7 +181,7 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | product_name, article_no, size, color, sku, barcode, unit_short | snapshot |
 | quantity | DECIMAL(12,3) |
 | list_price | variant price at sale time |
-| promotion, promotion_name | FK added with promotions (Phase 1C); name kept on the line |
+| promotion, promotion_name | Promotion FK, null (PROTECT); the name is kept on the line as a snapshot |
 | promotion_discount, manual_discount | |
 | tax_amount | |
 | line_total | what the customer pays for this line |
@@ -204,12 +207,15 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 |---|---|
 | name | "Eid Sale" |
 | promo_type | `percent`, `amount_off`, `fixed_price` |
-| value | 20 (%), 300 (Rs), 1500 (Rs) |
-| starts_at, ends_at | |
-| all_branches | bool; else **PromotionBranch** rows |
-| is_active | |
+| value | 20 (%), 300 (Rs), 1500 (Rs). CHECK value ≥ 0; percent ≤ 100 and value > 0 checked in the service |
+| starts_at, ends_at | CHECK ends_at > starts_at. Running when `starts_at ≤ now < ends_at` |
+| all_branches | bool; else **PromotionBranch** rows (promotion, branch; UNIQUE) |
+| is_active | off = never used (no delete) |
+| created_by | user FK, null |
 
-**PromotionTarget**: promotion + any of: category, brand, product, variant, size (text), color (text). A variant matches when all filled fields match.
+Index (store, is_active, starts_at, ends_at).
+
+**PromotionTarget**: promotion + any of: category (also matches its sub-categories), brand, product, variant (FKs, PROTECT), size (text), color (text). CHECK at least one field filled. A variant matches when all filled fields match (size/color ignore case). A promotion matches when any of its rows matches.
 
 ## expenses (Phase 2)
 

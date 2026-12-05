@@ -1,13 +1,23 @@
-"""Default units and size sets every new store gets (docs/BUSINESS_RULES.md §3–§4)."""
+"""
+Default units and size sets a new store gets, by store type (docs/BUSINESS_RULES.md §3–§4).
 
-DEFAULT_UNITS = [
+Seeding only adds what is missing. It never removes or changes the store's own data.
+"""
+
+CLOTHING = "clothing"
+FOOTWEAR = "footwear"
+BOTH = "both"
+
+PIECE = ("Piece", "pc", False)
+CLOTHING_UNITS = [
     # name, short name, allow decimal
-    ("Piece", "pc", False),
+    PIECE,
     ("Meter", "m", True),
     ("Yard / Gaz", "yd", True),
 ]
+FOOTWEAR_UNITS = [PIECE]
 
-DEFAULT_SIZE_SETS = [
+CLOTHING_SIZE_SETS = [
     ("Shirt sizes", ["S", "M", "L", "XL", "XXL"]),
     ("Pant waist", ["28", "30", "32", "34", "36", "38", "40"]),
     (
@@ -16,18 +26,39 @@ DEFAULT_SIZE_SETS = [
     ),
     ("Fabric width", ["Small", "Medium", "Large"]),
 ]
+FOOTWEAR_SIZE_SETS = [
+    ("Men shoes (UK)", ["6", "7", "8", "9", "10", "11"]),
+    ("Women shoes (UK)", ["3", "4", "5", "6", "7", "8"]),
+    ("Kids shoes", ["C8", "C9", "C10", "C11", "C12", "C13", "1", "2"]),
+    ("Shoes (EU)", ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46"]),
+]
+
+# Kept for old imports: the clothing defaults.
+DEFAULT_UNITS = CLOTHING_UNITS
+DEFAULT_SIZE_SETS = CLOTHING_SIZE_SETS
+
+
+def defaults_for(store_type: str) -> tuple[list, list]:
+    """(units, size sets) for a store type. Unknown or missing type = clothing."""
+    if store_type == FOOTWEAR:
+        return FOOTWEAR_UNITS, FOOTWEAR_SIZE_SETS
+    if store_type == BOTH:
+        return CLOTHING_UNITS, CLOTHING_SIZE_SETS + FOOTWEAR_SIZE_SETS
+    return CLOTHING_UNITS, CLOTHING_SIZE_SETS
 
 
 def seed_store_catalog(store, *, unit_model=None, size_set_model=None) -> None:
-    """Create the default units and size sets for a store. Safe to run twice."""
+    """Create the default units and size sets for a store's type. Safe to run twice."""
     if unit_model is None or size_set_model is None:
         from .models import SizeSet, Unit
 
         unit_model, size_set_model = Unit, SizeSet
 
-    for name, short, decimal in DEFAULT_UNITS:
+    # Old migrations pass a historical Store without store_type: treat it as clothing.
+    units, size_sets = defaults_for(getattr(store, "store_type", CLOTHING))
+    for name, short, decimal in units:
         if not unit_model.objects.filter(store=store, name__iexact=name).exists():
             unit_model.objects.create(store=store, name=name, short_name=short, allow_decimal=decimal)
-    for name, values in DEFAULT_SIZE_SETS:
+    for name, values in size_sets:
         if not size_set_model.objects.filter(store=store, name__iexact=name).exists():
             size_set_model.objects.create(store=store, name=name, values=values)

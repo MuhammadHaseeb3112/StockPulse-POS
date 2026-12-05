@@ -79,11 +79,11 @@ StockPulse/
 │       ├── sales/             # bills, pricing, payments, held bills, void
 │       ├── returns/           # returns, exchanges, store credit vouchers
 │       ├── customers/         # customers, udhaar khata, later payments (vasooli); loyalty later
-│       ├── promotions/        # (later) promotions and price resolver
+│       ├── promotions/        # promotions and price resolver
 │       ├── purchases/         # (later) suppliers, purchase orders, goods received
 │       ├── expenses/          # (later) expenses, cash book
 │       ├── shifts/            # (later) cashier shifts, cash drawer
-│       ├── reports/           # (later) report queries and exports
+│       ├── reports/           # report queries (dashboard; more reports coming)
 │       └── integrations/      # (later) FBR, SMS, WhatsApp
 └── frontend/
     ├── Dockerfile, nginx.conf
@@ -118,6 +118,7 @@ pip install -r requirements-dev.txt
 python manage.py migrate
 python manage.py createsuperuser                     # Super Admin
 python manage.py runserver                           # http://localhost:8000
+python manage.py seed_demo --owner <username>        # optional: demo data in an existing store (--reset removes it)
 
 # frontend (terminal 2)
 cd frontend

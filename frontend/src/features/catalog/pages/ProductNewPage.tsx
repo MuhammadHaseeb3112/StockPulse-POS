@@ -8,12 +8,13 @@ import { formatMoney } from '@/lib/money'
 import { useBrands, useCategories, useColors, useCreateProduct, useSizeSets, useUnits } from '../api'
 import { Section } from '../components/Section'
 import { ColorPicker, SizePicker } from '../components/SizeColorPicker'
-import { GENDER_OPTIONS } from '../constants'
+import { GENDER_OPTIONS, materialField } from '../constants'
 import { VariantGrid } from '../components/VariantGrid'
 import { gridToRows, type Cells } from '../grid'
 
 export default function ProductNewPage() {
   const me = useCurrentUser()
+  const material = materialField(me.store.store_type)
   const navigate = useNavigate()
   const allowCost = me.permissions.can_see_cost
   const units = useUnits()
@@ -157,8 +158,8 @@ export default function ProductNewPage() {
             options={GENDER_OPTIONS}
           />
           <Input
-            label="Fabric"
-            placeholder="e.g. Cotton, Lawn"
+            label={material.label}
+            placeholder={material.placeholder}
             value={fabric}
             onChange={(e) => setFabric(e.target.value)}
           />

@@ -21,6 +21,14 @@ class LabelMode(models.TextChoices):
     LABEL_PRINTER = "label_printer", "Label printer"
 
 
+class StoreType(models.TextChoices):
+    """What the shop sells. Decides the default units/size sets and a few labels (BUSINESS_RULES §4)."""
+
+    CLOTHING = "clothing", "Clothing"
+    FOOTWEAR = "footwear", "Footwear"
+    BOTH = "both", "Clothing & Footwear"
+
+
 class Store(TimeStampedModel):
     # --- identity
     name = models.CharField(max_length=150)
@@ -28,6 +36,12 @@ class Store(TimeStampedModel):
     address = models.TextField(blank=True)
     ntn = models.CharField("NTN", max_length=30, blank=True)
     currency = models.CharField(max_length=3, default=PKR, editable=False)
+    store_type = models.CharField(
+        max_length=20,
+        choices=StoreType.choices,
+        default=StoreType.CLOTHING,
+        help_text="Set by Super Admin only. Changing it never changes existing products or bills.",
+    )
     is_active = models.BooleanField(
         default=True, help_text="Inactive store: its users cannot log in (for example, unpaid)."
     )
@@ -144,3 +158,24 @@ class DocumentCounter(models.Model):
 
     def __str__(self):
         return f"{self.branch.code} {self.doc_type} {self.last_number}"
+
+
+class DemoRecord(models.Model):
+    """
+    A row made by `manage.py seed_demo`. `seed_demo --reset` deletes only the rows listed here,
+    so the store's own products, customers and bills are never touched.
+    """
+
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="+")
+    model = models.CharField(max_length=60, help_text='Model label, e.g. "sales.sale".')
+    object_id = models.BigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["model", "object_id"], name="uniq_demo_record"),
+        ]
+        indexes = [models.Index(fields=["store", "model"], name="demo_record_store_idx")]
+
+    def __str__(self):
+        return f"{self.model} {self.object_id}"

@@ -18,12 +18,12 @@ Any request can also fail with `store_inactive`, `user_inactive`, `session_ended
 
 `/auth/me/` → `permissions`: `is_owner`, `is_manager`, `can_see_cost`, `can_give_credit`, `can_manage_staff`, `can_edit_store`.
 
-Stores and owners are created by Super Admin in Django admin: Stores → **Create store + owner** (no public signup in Phase 1). Users → action **Give a temporary password**.
+Stores and owners are created by Super Admin in Django admin: Stores → **Create store + owner** (no public signup in Phase 1), with a **store type** (`clothing` / `footwear` / `both`). Users → action **Give a temporary password**.
 
 ## Store
 | Method | Path | Who |
 |---|---|---|
-| GET/PATCH | `/store/` | read any, change owner (currency is always `PKR` and read-only) |
+| GET/PATCH | `/store/` | read any, change owner (currency is always `PKR` and read-only; `store_type` is read-only, set by Super Admin). Also inside `/auth/me/` → `store` |
 | GET/POST/PATCH | `/branches/` | read: owner all, others their allowed branches; change owner. The last active branch cannot be closed (`last_active_branch`) |
 | GET/POST/PATCH | `/payment-accounts/` | read any, change owner. `account_type`: cash, bank, jazzcash, easypaisa, card. No delete (`is_active: false`) |
 
@@ -36,8 +36,8 @@ Read: any store member. Create/change: manager+. Names are unique per store (cas
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST/PATCH | `/catalog/units/` | Units (`allow_decimal`). Seeded per store: Piece (pc), Meter (m), Yard / Gaz (yd) |
-| GET/POST/PATCH | `/catalog/size-sets/` | Size sets (`values` list). Seeded: Shirt sizes, Pant waist, Kids age, Fabric width |
+| GET/POST/PATCH | `/catalog/units/` | Units (`allow_decimal`). Seeded by store type: Piece (pc), Meter (m), Yard / Gaz (yd); footwear = Piece only |
+| GET/POST/PATCH | `/catalog/size-sets/` | Size sets (`values` list). Seeded by store type (clothing sets, shoe sets, or both) |
 | GET/POST/PATCH | `/catalog/colors/` | Color list (new colors typed in the grid are saved automatically) |
 | GET/POST/PATCH | `/catalog/categories/` | With `default_unit`, `default_size_set` |
 | GET/POST/PATCH | `/catalog/brands/` | |
@@ -106,10 +106,33 @@ Vasooli goes to the chosen `sale`, otherwise to the oldest open bills first. It 
 Error codes: `bad_phone`, `phone_taken`, `name_required`, `inactive_customer`, `bad_amount`, `bad_method`, `bad_account`, `account_required`, `nothing_due`, `bill_paid`, `more_than_due`.
 
 ## Promotions
-| Method | Path | Who |
-|---|---|---|
-| GET/POST/PATCH | `/promotions/` | manager+ (`targets` nested) |
-| GET | `/promotions/preview/?variant=` | Price after promotion |
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/promotions/` | manager+ | List; `?status=running\|upcoming\|ended\|off`, `?q=` name |
+| POST | `/promotions/` | manager+ | Create (below) |
+| GET/PATCH | `/promotions/{id}/` | manager+ | Read / change. `targets` and `branches` replace the old rows when sent. No delete: `is_active: false` |
+| GET | `/promotions/{id}/items/` | manager+ | `{count, items}`: active items the targets match, with list price and sale price (first 100) |
+| GET | `/promotions/preview/?variant=` | any | `{variant, sku, product_name, size, color, list_price, discount, price, promotion}` in the current branch now. `&at=` (ISO) manager+ |
+
+```json
+{
+  "name": "Eid Sale",
+  "promo_type": "percent",
+  "value": "20",
+  "starts_at": "2026-12-20T00:00:00+05:00",
+  "ends_at": "2026-12-27T23:59:00+05:00",
+  "all_branches": false,
+  "branches": [1],
+  "is_active": true,
+  "targets": [{"category": 3}, {"product": 12, "color": "Orange"}, {"variant": 40}]
+}
+```
+
+- A target row may set any of `category`, `brand`, `product`, `variant`, `size`, `color`; all filled fields must match. A category also covers its sub-categories.
+- Output adds `status` (`running`, `upcoming`, `ended`, `off`), `branches` as `[{id, name, code}]` and each target's names and `label` ("Shirts · Orange").
+- Billing picks the running promotion with the lowest price per item; no stacking. Bill lines and quotes return `promotion` (id) and `promotion_name`.
+
+Error codes: `name_required`, `bad_promo_type`, `bad_value`, `dates_required`, `bad_dates`, `targets_required`, `too_many_targets`, `empty_target`, `invalid_category`, `invalid_brand`, `invalid_product`, `invalid_variant`, `variant_not_in_product`, `branches_required`, `invalid_branch`, `variant_not_found`, `bad_date`.
 
 ## Sales
 | Method | Path | Who | Purpose |
@@ -180,5 +203,16 @@ Error codes: `return_voided`, `return_too_late`, `empty_lines`, `item_not_on_bil
 | GET | `/reports/udhaar/` | manager+ |
 | GET | `/reports/profit/?from=&to=&group_by=` | owner |
 | GET | `/reports/voided/`, `/reports/adjustments/` | owner |
+
+**Branches in reports:** the working branch (`X-Branch-Id`) by default; `?branch=all` = every branch the user may see (owner: the whole store).
+
+**Dashboard** `GET /reports/dashboard/?branch=all&days=7|30` → 
+- `date`, `scope` (`branch` / `all`), `branches` `[{id, name, code}]`
+- `today`, `yesterday`: `sales` (bills of the day, voided not counted), `bills`, `returns`, `returns_count`, `net_sales` (sales − returns), `received_at_billing` (all methods), `udhaar_given` (left unpaid on the day's bills), `udhaar_recovered` (later payments: money in, not sales), `money_in` (payments at billing without vouchers / exchange credit − change + udhaar recovered), `voided_count`
+- `market_udhaar` `{amount, customers}`: what all customers owe (whole store)
+- `low_stock`: items at or below their low-stock level, counted per branch
+- `due` `{today_count, today_amount, overdue_count, overdue_amount, bills}`: udhaar bills due today or late, oldest first (first 20, same shape as `GET /sales/`)
+- `days`, `series` `[{date, sales, returns, net_sales}]` oldest first, every day included; `top_categories` `[{category, name, sales, quantity}]` (top 5 by what customers paid)
+- Profit parts (owner) arrive with the profit report.
 
 `GET /api/health/` → `{"status": "ok"}`

@@ -103,7 +103,9 @@ class SaleItem(models.Model):
     unit_short = models.CharField(max_length=10)
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
     list_price = money_field()
-    # Promotion FK is added with the promotions app (Phase 1C); see sales.pricing.promotion_for.
+    promotion = models.ForeignKey(
+        "promotions.Promotion", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
     promotion_name = models.CharField(max_length=120, blank=True)
     promotion_discount = money_field()
     manual_discount = money_field(help_text="Line discount + this line's share of the bill discount.")

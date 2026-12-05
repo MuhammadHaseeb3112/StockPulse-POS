@@ -82,7 +82,7 @@ Rules:
 - React + TypeScript + Tailwind CSS 4. Tokens live in `frontend/src/styles/index.css` (`@theme`), so classes like `bg-ink`, `text-thread-dark`, `bg-linen` work everywhere. Semantic tokens `bg`, `surface`, `surface-2`, `text`, `muted`, `line`, `accent-text` switch automatically in dark mode — use them for page and card colors.
 - Radix UI primitives for accessible dialogs, menus, tabs.
 - Icons: Lucide + custom clothing icons (`components/icons/ClothingIcons.tsx`: hanger, fabric roll, measuring tape, needle, shirt).
-- Charts: Recharts.
+- Charts: small CSS/SVG charts in `features/reports/components/BarChart.tsx` (no chart library, light on low-end PCs). Add Recharts only if a report needs more.
 - Animations: CSS keyframes (`animate-fade-in`, `animate-rise-in`), Framer Motion (small, non-work screens), 3D: react-three-fiber (lazy).
 - Shared components (`components/ui`): Button, Input, MoneyInput, QtyInput, Card, StatCard, Badge (Paid / Partial / Unpaid / Voided / Promo), Modal (bottom sheet on phone), Tabs, Table, EmptyState, Spinner. Select, Textarea, Switch, ChipGroup (multi-select chips) and `toast()` are in `components/ui` too. Still to add when needed: Drawer.
 - Development page `/ui-kit` shows every base component (hidden in production builds).

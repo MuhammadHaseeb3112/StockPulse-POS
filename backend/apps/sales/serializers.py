@@ -54,6 +54,7 @@ class QuoteLineSerializer(serializers.Serializer):
     quantity = serializers.DecimalField(**QTY)
     list_price = serializers.DecimalField(**MONEY)
     gross = serializers.DecimalField(**MONEY)
+    promotion = serializers.IntegerField(source="promotion.id", allow_null=True, default=None)
     promotion_name = serializers.CharField()
     promotion_discount = serializers.DecimalField(**MONEY)
     manual_discount = serializers.DecimalField(**MONEY)
@@ -89,6 +90,7 @@ class SaleItemSerializer(serializers.ModelSerializer):
             "allow_decimal",
             "quantity",
             "list_price",
+            "promotion",
             "promotion_name",
             "promotion_discount",
             "manual_discount",

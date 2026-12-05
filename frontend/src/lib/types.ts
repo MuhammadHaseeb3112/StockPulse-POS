@@ -12,6 +12,9 @@ export type Branch = BranchMini & {
 
 export type LabelMode = 'a4_sheet' | 'label_printer'
 
+/** Set by Super Admin only. Decides default size sets and a few labels. */
+export type StoreType = 'clothing' | 'footwear' | 'both'
+
 export type Store = {
   id: number
   name: string
@@ -19,6 +22,7 @@ export type Store = {
   address: string
   ntn: string
   currency: 'PKR'
+  store_type: StoreType
   tax_rate: string
   prices_include_tax: boolean
   cashier_max_discount_percent: string
@@ -336,6 +340,7 @@ export type SaleItem = {
   allow_decimal: boolean
   quantity: string
   list_price: string
+  promotion: number | null
   promotion_name: string
   promotion_discount: string
   manual_discount: string
@@ -379,6 +384,7 @@ export type QuoteLine = {
   quantity: string
   list_price: string
   gross: string
+  promotion: number | null
   promotion_name: string
   promotion_discount: string
   manual_discount: string
@@ -455,4 +461,88 @@ export type SaleReturn = {
     refund_amount: string
     condition: ItemCondition
   }>
+}
+
+// --------------------------------------------------------------- promotions
+
+export type PromoType = 'percent' | 'amount_off' | 'fixed_price'
+export type PromoStatus = 'running' | 'upcoming' | 'ended' | 'off'
+
+export type PromotionTarget = {
+  id: number
+  category: number | null
+  category_name: string
+  brand: number | null
+  brand_name: string
+  product: number | null
+  product_name: string
+  article_no: string
+  variant: number | null
+  variant_sku: string
+  size: string
+  color: string
+  label: string
+}
+
+export type Promotion = {
+  id: number
+  name: string
+  promo_type: PromoType
+  value: string
+  starts_at: string
+  ends_at: string
+  all_branches: boolean
+  branches: BranchMini[]
+  is_active: boolean
+  status: PromoStatus
+  targets: PromotionTarget[]
+  created_at: string
+  updated_at: string
+}
+
+export type PromoPriceRow = {
+  variant: number
+  sku: string
+  product_name: string
+  size: string
+  color: string
+  list_price: string
+  discount: string
+  price: string
+  promotion: { id: number; name: string; promo_type: PromoType; value: string; ends_at: string } | null
+}
+
+// ------------------------------------------------------------------ reports
+
+export type DayTotals = {
+  sales: string
+  bills: number
+  returns: string
+  returns_count: number
+  net_sales: string
+  received_at_billing: string
+  udhaar_given: string
+  udhaar_recovered: string
+  money_in: string
+  voided_count: number
+}
+
+export type Dashboard = {
+  date: string
+  scope: 'branch' | 'all'
+  branches: BranchMini[]
+  today: DayTotals
+  yesterday: DayTotals
+  market_udhaar: { amount: string; customers: number }
+  low_stock: number
+  due: {
+    today_count: number
+    today_amount: string
+    overdue_count: number
+    overdue_amount: string
+    bills: SaleListRow[]
+  }
+  days: number
+  series: Array<{ date: string; sales: string; returns: string; net_sales: string }>
+  top_categories: Array<{ category: number | null; name: string; sales: string; quantity: string }>
 }

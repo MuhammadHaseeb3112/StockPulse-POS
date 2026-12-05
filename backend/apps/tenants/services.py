@@ -7,7 +7,7 @@ from apps.accounts.services import check_username_available, generate_temporary_
 from apps.core.exceptions import BusinessError
 from apps.core.roles import Role
 
-from .models import Branch, Store
+from .models import Branch, Store, StoreType
 
 
 @transaction.atomic
@@ -23,6 +23,7 @@ def create_store_with_owner(
     store_address: str = "",
     branch_name: str = "Main",
     branch_code: str = "MAIN",
+    store_type: str = StoreType.CLOTHING,
 ) -> tuple[Store, Branch, User, str]:
     """
     Super Admin creates a new customer: Store + first Branch + Owner with a temporary password.
@@ -31,9 +32,13 @@ def create_store_with_owner(
     store_name = (store_name or "").strip()
     if not store_name:
         raise BusinessError("Store name is required.", "store_name_required")
+    if store_type not in StoreType.values:
+        raise BusinessError("Choose a valid store type.", "invalid_store_type")
     username = check_username_available(owner_username)
 
-    store = Store.objects.create(name=store_name, phone=store_phone.strip(), address=store_address.strip())
+    store = Store.objects.create(
+        name=store_name, phone=store_phone.strip(), address=store_address.strip(), store_type=store_type
+    )
     branch = Branch.objects.create(
         store=store, name=(branch_name or "Main").strip(), code=(branch_code or "MAIN").strip()
     )

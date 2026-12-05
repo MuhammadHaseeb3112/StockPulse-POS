@@ -58,10 +58,12 @@ Inside each app: `models.py`, `services.py` (business actions, `transaction.atom
 All in one transaction. Quantity must respect the unit's `allow_decimal`.
 
 ### 4.2 Price resolution
-`promotions.services.resolve_price(variant, branch, at)`:
+`promotions.selectors.resolve_price(variant, branch, at)` (one item) or `PromotionFinder(store, branch, at).best(variant)` (a whole bill: running promotions are loaded once):
 - list price = variant.sale_price or product.sale_price
-- find active promotions for this branch and time whose targets match the variant
-- compute the price for each; pick the **lowest**; return (list_price, promotion, promo_discount)
+- find running promotions (on, `starts_at ≤ at < ends_at`) for this branch (or all branches) whose targets match the variant
+- compute the discount for each (`percent`, `amount_off`, `fixed_price`; never below 0, never above the price); pick the **lowest price**; same price → the older promotion
+- return `PromoPrice(promotion, discount per unit, price)` or None
+- `sales.pricing.price_bill()` uses it for every line; the line's promotion discount = discount per unit × quantity
 
 ### 4.3 Sale
 `sales.services.create_sale()` in one transaction:
@@ -98,6 +100,7 @@ All in one transaction. Quantity must respect the unit's `allow_decimal`.
 
 - Sales and profit count on the **bill date**, paid or not.
 - Udhaar recovered is reported as money-in, not as sales.
+- Queries live in `reports.selectors` (one function per report part); days follow the store time zone (`TIME_ZONE`, Asia/Karachi). Branch scope: the working branch or `?branch=all` (allowed branches).
 - Daily money: per method and account; expected cash = cash in − change − cash refunds (− cash expenses in P2).
 - Profit: net sales − COGS (from `SaleItem.unit_cost`, minus returned) − stock loss (adjustments at cost). Lines with null `unit_cost` are counted and shown as a warning.
 
