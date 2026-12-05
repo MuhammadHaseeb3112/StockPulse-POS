@@ -1,10 +1,19 @@
 from django import forms
 
+from .models import StoreType
+
 
 class CreateStoreWithOwnerForm(forms.Form):
     """Super Admin form: a new customer in one step."""
 
     store_name = forms.CharField(max_length=150)
+    store_type = forms.TypedChoiceField(
+        choices=StoreType.choices,
+        initial=StoreType.CLOTHING,
+        required=False,
+        empty_value=StoreType.CLOTHING,
+        help_text="Decides the starting units and size sets. Footwear stores get Piece and shoe sizes only.",
+    )
     store_phone = forms.CharField(max_length=30, required=False)
     store_address = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False)
     branch_name = forms.CharField(max_length=100, initial="Main")

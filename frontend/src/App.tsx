@@ -33,6 +33,8 @@ const SalePage = lazy(() => import('@/features/sales/pages/SalePage'))
 const CustomersPage = lazy(() => import('@/features/customers/pages/CustomersPage'))
 const CustomerPage = lazy(() => import('@/features/customers/pages/CustomerPage'))
 const ReturnsPage = lazy(() => import('@/features/returns/pages/ReturnsPage'))
+const PromotionsPage = lazy(() => import('@/features/promotions/pages/PromotionsPage'))
+const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 
 function PageLoader() {
   return (
@@ -73,9 +75,18 @@ function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
 
 const placeholderRoutes = NAV_ITEMS.filter(
   (item) =>
-    !['/', '/settings', '/products', '/stock', '/pos', '/sales', '/customers', '/returns'].includes(
-      item.to,
-    ) && !item.devOnly,
+    ![
+      '/',
+      '/settings',
+      '/products',
+      '/stock',
+      '/pos',
+      '/sales',
+      '/customers',
+      '/returns',
+      '/promotions',
+      '/reports',
+    ].includes(item.to) && !item.devOnly,
 ).map((item) => ({
   path: item.to.slice(1),
   element: (
@@ -144,6 +155,22 @@ const router = createBrowserRouter([
           { path: 'customers', element: <CustomersPage /> },
           { path: 'customers/:id', element: <CustomerPage /> },
           { path: 'returns', element: <ReturnsPage /> },
+          {
+            path: 'reports',
+            element: (
+              <RequireRole role="manager">
+                <ReportsPage />
+              </RequireRole>
+            ),
+          },
+          {
+            path: 'promotions',
+            element: (
+              <RequireRole role="manager">
+                <PromotionsPage />
+              </RequireRole>
+            ),
+          },
           {
             path: 'stock',
             element: (

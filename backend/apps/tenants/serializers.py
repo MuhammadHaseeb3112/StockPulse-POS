@@ -21,8 +21,9 @@ STORE_SETTING_FIELDS = [
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ["id", "name", "phone", "address", "ntn", "currency", *STORE_SETTING_FIELDS]
-        read_only_fields = ["id", "currency"]
+        fields = ["id", "name", "phone", "address", "ntn", "currency", "store_type", *STORE_SETTING_FIELDS]
+        # store_type is set by Super Admin only.
+        read_only_fields = ["id", "currency", "store_type"]
         extra_kwargs = {"name": {"allow_blank": False}}
 
 

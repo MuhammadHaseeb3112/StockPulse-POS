@@ -10,6 +10,9 @@ Target market (Phase 1): small-city clothing shops in Pakistan (e.g. Khanpur) th
 
 - **Super Admin (platform owner)** creates every store manually in Phase 1. There is no public signup.
   - Creates: Store + first Branch + Owner user, with a temporary password.
+  - Chooses the **store type**: `clothing` (default), `footwear` or `both` (clothing & footwear). Only Super Admin sets or changes it (Django admin); the store API returns it read-only. The store list can be filtered by type.
+  - The type decides the default units and size sets (§3, §4) and the product form label for the `fabric` field: Clothing "Fabric", Footwear "Material", Both "Fabric / Material".
+  - Changing the type later only **adds** the new type's missing default units/size sets. Existing units, size sets, products and bills never change.
   - Owner must change the password on first login (`must_change_password`).
   - Super Admin can deactivate a store (unpaid subscription). Inactive store users cannot log in.
 - **Owner** creates managers and cashiers. **Manager** creates cashiers only, in their own branches.
@@ -53,7 +56,7 @@ Target market (Phase 1): small-city clothing shops in Pakistan (e.g. Khanpur) th
 
 ## 3. Units
 
-- Table `Unit` per store. Every new store gets **Piece (pc, whole numbers only)**, **Meter (m, decimals)**, **Yard / Gaz (yd, decimals)**.
+- Table `Unit` per store. A new clothing (or both) store gets **Piece (pc, whole numbers only)**, **Meter (m, decimals)**, **Yard / Gaz (yd, decimals)**. A new footwear store gets **Piece** only (shoes are always sold by piece/pair).
 - Manager/owner can add units (e.g. "Dozen", "Than"), including from the product form ("+ New unit").
 - `allow_decimal`: if false, quantities must be whole numbers everywhere (stock, bills, returns, adjustments).
 - All quantities are stored as `DECIMAL(12,3)`.
@@ -63,7 +66,11 @@ Target market (Phase 1): small-city clothing shops in Pakistan (e.g. Khanpur) th
 ## 4. Categories, size sets, colors
 
 - **Category** has an optional `default_unit` and `default_size_set`. Choosing a category in the product form pre-selects them; the user can change both.
-- **SizeSet** (per store): name + ordered list of values. Seeded examples: Shirt sizes (S, M, L, XL, XXL), Pant waist (28–40), Kids age (2-3Y … 12-13Y), Fabric width (Small, Medium, Large).
+- **SizeSet** (per store): name + ordered list of values. Seeded by store type:
+  - Clothing: Shirt sizes (S, M, L, XL, XXL), Pant waist (28–40), Kids age (2-3Y … 12-13Y), Fabric width (Small, Medium, Large).
+  - Footwear: Men shoes (UK) (6–11), Women shoes (UK) (3–8), Kids shoes (C8–C13, 1, 2), Shoes (EU) (36–46).
+  - Both: all of the above.
+  - Every store can add its own sets and type custom sizes (e.g. "7.5", "9 Wide").
 - Sizes are chosen by **multi-select** from the set, and the user can type a custom size.
 - For decimal units (meter/yard) the UI label "Size" becomes **"Width (Arz)"**. Same database field.
 - **Colors** have no sets. A store `Color` list grows automatically; the form suggests existing colors and allows a new name. Names are matched case-insensitively ("black" = "Black").
@@ -208,7 +215,8 @@ Barcode and SKU are unique per store.
   - product = WW-101 → every size and color of WW-101
   - product = WW-101 + color = Orange → only orange WW-101
   - variant = WW-101-L-BLACK → one variant
-- At billing the server finds active promotions for the variant. If several match, **the one giving the lowest price wins**. Promotions do **not stack**.
+  - A category also covers its sub-categories (Men → Men > Shirts). Size and color ignore upper/lower case.
+- At billing the server finds active promotions for the variant. If several match, **the one giving the lowest price wins** (same price: the older one). Promotions do **not stack**. A fixed price above the item's own price does nothing.
 - Manual discount on top of a promotion: store setting `allow_manual_discount_on_promo` (default off).
 - The bill line stores list price, promotion used, promotion discount, manual discount, final line total.
 - Profit is always calculated from the **final price actually paid**. Reports show sales and discount per promotion.
@@ -225,6 +233,12 @@ Net sales                (sales − returns)
 = Net profit
 ⚠ N items without cost   (profit incomplete)
 ```
+
+- Tax collected is taken out of net sales before profit (it is not the shop's money).
+- Bill lines without a cost price are **left out of profit** (their sales are shown apart with the warning), so profit is never made larger by a missing cost.
+- Returned items take their cost back out of cost of goods sold. A **damaged** return also adds its cost to stock loss.
+- Count corrections and "found extra" are shown apart (at cost), not in the loss line.
+- Sales count on the bill date; returns and adjustments on their own date.
 
 Group by: day/month, branch, category, brand, product, cashier, promotion.
 

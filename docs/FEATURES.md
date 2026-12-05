@@ -16,7 +16,8 @@
 - Super Admin panel (beyond Django admin) — P3
 
 ## 2. Products
-- Units: Piece, Meter, Yard seeded; add own units; decimals per unit; unit lock — P1
+- Store type (Clothing / Footwear / Both) set by Super Admin: seeded units and size sets, "Fabric"/"Material" label — P1
+- Units: Piece, Meter, Yard seeded (footwear: Piece only); add own units; decimals per unit; unit lock — P1
 - Categories with default unit and default size set — P1
 - Size sets (shirt, pant waist, kids age, fabric width), multi-select + custom size — P1
 - Colors list with suggestions — P1

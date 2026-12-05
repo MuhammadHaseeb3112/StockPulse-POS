@@ -48,6 +48,7 @@ Point of sale (POS) and store management software for clothing and garment store
 | `docs/API.md` | API endpoints and request/response rules |
 | `docs/FEATURES.md` | Full feature list by module |
 | `docs/ROADMAP.md` | Phases from MVP to full product, with progress checkboxes |
+| `docs/DEPLOYMENT.md` | Server setup, HTTPS, backups, updates, moving servers, demo server |
 | `docs/CODING_STANDARDS.md` | How code is written in this project |
 | `docs/BUSINESS_PLAN.md` | Pricing plans and how to sell |
 
@@ -79,11 +80,11 @@ StockPulse/
 │       ├── sales/             # bills, pricing, payments, held bills, void
 │       ├── returns/           # returns, exchanges, store credit vouchers
 │       ├── customers/         # customers, udhaar khata, later payments (vasooli); loyalty later
-│       ├── promotions/        # (later) promotions and price resolver
+│       ├── promotions/        # promotions and price resolver
 │       ├── purchases/         # (later) suppliers, purchase orders, goods received
 │       ├── expenses/          # (later) expenses, cash book
 │       ├── shifts/            # (later) cashier shifts, cash drawer
-│       ├── reports/           # (later) report queries and exports
+│       ├── reports/           # dashboard, daily, udhaar, profit, voided, adjustments reports
 │       └── integrations/      # (later) FBR, SMS, WhatsApp
 └── frontend/
     ├── Dockerfile, nginx.conf
@@ -118,6 +119,7 @@ pip install -r requirements-dev.txt
 python manage.py migrate
 python manage.py createsuperuser                     # Super Admin
 python manage.py runserver                           # http://localhost:8000
+python manage.py seed_demo --owner <username>        # optional: demo data in an existing store (--reset removes it)
 
 # frontend (terminal 2)
 cd frontend

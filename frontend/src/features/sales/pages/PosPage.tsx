@@ -9,7 +9,14 @@ import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { session } from '@/lib/session'
 import { formatMoney, formatQty, fromPaisa, normalizeDecimalInput, toPaisa } from '@/lib/money'
-import { METHOD_LABELS, type Customer, type PaymentMethod, type Sale, type StockRow } from '@/lib/types'
+import {
+  METHOD_LABELS,
+  type Customer,
+  type PaymentMethod,
+  type QuoteLine,
+  type Sale,
+  type StockRow,
+} from '@/lib/types'
 import {
   cartItems,
   useCreateSale,
@@ -253,8 +260,8 @@ export default function PosPage() {
   const quote = useQuote(debouncedLines, debouncedDiscount)
   const priced = useMemo(() => {
     const keys = debouncedLines.filter((l) => Number(l.quantity) > 0).map((l) => l.key)
-    const map = new Map<string, string>()
-    quote.data?.lines.forEach((line, i) => map.set(keys[i], line.line_total))
+    const map = new Map<string, QuoteLine>()
+    quote.data?.lines.forEach((line, i) => map.set(keys[i], line))
     return map
   }, [quote.data, debouncedLines])
 
@@ -457,6 +464,7 @@ export default function PosPage() {
               <ul className="divide-y divide-line">
                 {lines.map((line, i) => {
                   const over = Number(line.quantity) > Number(line.stock)
+                  const quoted = priced.get(line.key)
                   return (
                     <li
                       key={line.key}
@@ -469,6 +477,11 @@ export default function PosPage() {
                           {line.detail} · {formatMoney(line.price)}
                           {line.allowDecimal ? `/${line.unit}` : ''}
                         </p>
+                        {quoted?.promotion_name && Number(quoted.promotion_discount) > 0 && (
+                          <Badge tone="promo" className="mt-1 normal-case">
+                            {quoted.promotion_name} · −{formatMoney(quoted.promotion_discount)}
+                          </Badge>
+                        )}
                         {over && (
                           <p className="text-xs font-semibold text-maroon dark:text-red-300">
                             Only {formatQty(line.stock, line.unit)} in stock
@@ -540,7 +553,7 @@ export default function PosPage() {
                         />
                       </label>
                       <p className="num ml-auto w-24 text-right font-bold sm:ml-0">
-                        {priced.get(line.key) ? formatMoney(priced.get(line.key)) : '—'}
+                        {quoted ? formatMoney(quoted.line_total) : '—'}
                       </p>
                     </li>
                   )

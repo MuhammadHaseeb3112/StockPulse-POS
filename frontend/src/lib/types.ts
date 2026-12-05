@@ -12,6 +12,9 @@ export type Branch = BranchMini & {
 
 export type LabelMode = 'a4_sheet' | 'label_printer'
 
+/** Set by Super Admin only. Decides default size sets and a few labels. */
+export type StoreType = 'clothing' | 'footwear' | 'both'
+
 export type Store = {
   id: number
   name: string
@@ -19,6 +22,7 @@ export type Store = {
   address: string
   ntn: string
   currency: 'PKR'
+  store_type: StoreType
   tax_rate: string
   prices_include_tax: boolean
   cashier_max_discount_percent: string
@@ -336,6 +340,7 @@ export type SaleItem = {
   allow_decimal: boolean
   quantity: string
   list_price: string
+  promotion: number | null
   promotion_name: string
   promotion_discount: string
   manual_discount: string
@@ -379,6 +384,7 @@ export type QuoteLine = {
   quantity: string
   list_price: string
   gross: string
+  promotion: number | null
   promotion_name: string
   promotion_discount: string
   manual_discount: string
@@ -454,5 +460,220 @@ export type SaleReturn = {
     quantity: string
     refund_amount: string
     condition: ItemCondition
+  }>
+}
+
+// --------------------------------------------------------------- promotions
+
+export type PromoType = 'percent' | 'amount_off' | 'fixed_price'
+export type PromoStatus = 'running' | 'upcoming' | 'ended' | 'off'
+
+export type PromotionTarget = {
+  id: number
+  category: number | null
+  category_name: string
+  brand: number | null
+  brand_name: string
+  product: number | null
+  product_name: string
+  article_no: string
+  variant: number | null
+  variant_sku: string
+  size: string
+  color: string
+  label: string
+}
+
+export type Promotion = {
+  id: number
+  name: string
+  promo_type: PromoType
+  value: string
+  starts_at: string
+  ends_at: string
+  all_branches: boolean
+  branches: BranchMini[]
+  is_active: boolean
+  status: PromoStatus
+  targets: PromotionTarget[]
+  created_at: string
+  updated_at: string
+}
+
+export type PromoPriceRow = {
+  variant: number
+  sku: string
+  product_name: string
+  size: string
+  color: string
+  list_price: string
+  discount: string
+  price: string
+  promotion: { id: number; name: string; promo_type: PromoType; value: string; ends_at: string } | null
+}
+
+// ------------------------------------------------------------------ reports
+
+export type DayTotals = {
+  sales: string
+  bills: number
+  returns: string
+  returns_count: number
+  net_sales: string
+  received_at_billing: string
+  udhaar_given: string
+  udhaar_recovered: string
+  money_in: string
+  voided_count: number
+}
+
+export type Dashboard = {
+  date: string
+  scope: 'branch' | 'all'
+  branches: BranchMini[]
+  today: DayTotals
+  yesterday: DayTotals
+  market_udhaar: { amount: string; customers: number }
+  low_stock: number
+  due: {
+    today_count: number
+    today_amount: string
+    overdue_count: number
+    overdue_amount: string
+    bills: SaleListRow[]
+  }
+  days: number
+  series: Array<{ date: string; sales: string; returns: string; net_sales: string }>
+  top_categories: Array<{ category: number | null; name: string; sales: string; quantity: string }>
+  /** Owner only, else null. */
+  profit: {
+    gross_profit: string
+    net_profit: string
+    margin: string | null
+    missing_cost_lines: number
+  } | null
+}
+
+type Scoped = { scope: 'branch' | 'all'; branches: BranchMini[] }
+
+export type MoneyRow = {
+  at_billing: string
+  recovered: string
+  refunds: string
+  net: string
+}
+
+export type DailyReport = Scoped & {
+  date: string
+  summary: DayTotals
+  methods: Array<MoneyRow & { method: string; label: string; change: string }>
+  accounts: Array<MoneyRow & { account: number; name: string; account_type: string }>
+  cash: { at_billing: string; recovered: string; change_given: string; refunds: string; expected: string }
+  vouchers: { issued: string; spent: string }
+  exchange_credit: string
+  discounts: { promotion: string; manual: string; tax: string }
+  cashiers: Array<{ cashier: number; name: string; bills: number; sales: string; cash_in: string }>
+}
+
+export type UdhaarStatus = '' | 'overdue' | 'due_today' | 'not_due'
+
+export type UdhaarBill = {
+  id: number
+  number: string
+  created_at: string
+  branch_code: string
+  total: string
+  paid_total: string
+  balance_due: string
+  due_date: string | null
+  days_late: number
+}
+
+export type UdhaarCustomerRow = {
+  customer: number | null
+  name: string
+  phone: string
+  balance: string
+  oldest_due_date: string | null
+  max_days_late: number
+  bills: UdhaarBill[]
+}
+
+export type UdhaarReport = Scoped & {
+  date: string
+  total: { amount: string; bills: number; customers: number }
+  aging: Array<{ key: string; label: string; bills: number; amount: string }>
+  customers: UdhaarCustomerRow[]
+}
+
+export type ProfitGroup =
+  'day' | 'month' | 'branch' | 'category' | 'brand' | 'product' | 'cashier' | 'promotion'
+
+export type ProfitRow = {
+  sales: string
+  returns: string
+  net_sales: string
+  tax: string
+  cogs: string
+  gross_profit: string
+  margin: string | null
+  missing_cost_lines: number
+}
+
+export type ProfitReport = Scoped & {
+  from: string
+  to: string
+  group_by: ProfitGroup | ''
+  total: ProfitRow & { stock_loss: string; net_profit: string; missing_cost_sales: string }
+  stock_loss: {
+    adjustments: string
+    by_reason: Array<{ reason: string; label: string; amount: string }>
+    damaged_returns: string
+    missing_cost_moves: number
+    count_difference: string
+  }
+  rows: Array<ProfitRow & { key: string; label: string }>
+}
+
+export type VoidedReport = Scoped & {
+  from: string
+  to: string
+  total: { count: number; amount: string }
+  by_user: Array<{ name: string; count: number; amount: string }>
+  bills: Array<{
+    id: number
+    number: string
+    branch_code: string
+    created_at: string
+    voided_at: string
+    cashier_name: string
+    voided_by_name: string
+    customer_name: string
+    total: string
+    void_reason: string
+    minutes_after: number | null
+  }>
+}
+
+export type AdjustmentsReport = Scoped & {
+  from: string
+  to: string
+  total: { count: number; value: string; missing_cost: number }
+  by_reason: Array<{ reason: string; label: string; count: number; value: string }>
+  rows: Array<{
+    id: number
+    created_at: string
+    branch_code: string
+    product_name: string
+    sku: string
+    size: string
+    color: string
+    unit: string
+    quantity: string
+    unit_cost: string | null
+    value: string | null
+    reason: string
+    note: string
+    user_name: string
   }>
 }

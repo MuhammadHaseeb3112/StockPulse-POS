@@ -43,3 +43,6 @@ desktop.ini
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Server backups (customer data) - never commit
+deploy/backups/

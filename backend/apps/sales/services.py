@@ -236,6 +236,7 @@ def _create_sale(*, user, branch, store, data) -> Sale:
             unit_short=v.product.unit.short_name,
             quantity=line.quantity,
             list_price=line.list_price,
+            promotion=line.promotion,
             promotion_name=line.promotion_name,
             promotion_discount=line.promotion_discount,
             manual_discount=line.manual_discount,

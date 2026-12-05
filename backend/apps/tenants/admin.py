@@ -23,12 +23,12 @@ class PaymentAccountInline(admin.TabularInline):
 
 @admin.register(Store)
 class StoreAdmin(admin.ModelAdmin):
-    list_display = ("name", "phone", "is_active", "created_at")
-    list_filter = ("is_active",)
+    list_display = ("name", "store_type", "phone", "is_active", "created_at")
+    list_filter = ("store_type", "is_active")
     search_fields = ("name", "phone")
     inlines = [BranchInline, PaymentAccountInline]
     fieldsets = (
-        (None, {"fields": ("name", "phone", "address", "ntn", "is_active")}),
+        (None, {"fields": ("name", "store_type", "phone", "address", "ntn", "is_active")}),
         ("Tax", {"fields": ("tax_rate", "prices_include_tax")}),
         (
             "Rules",
@@ -45,6 +45,14 @@ class StoreAdmin(admin.ModelAdmin):
         ),
         ("Printing", {"fields": ("receipt_header", "receipt_footer", "label_mode", "label_show_sku")}),
     )
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "store_type" in form.changed_data:
+            # New type: add its missing default units/size sets. Nothing old is removed or changed.
+            from apps.catalog.seed import seed_store_catalog
+
+            seed_store_catalog(obj)
 
     def has_add_permission(self, request):
         # A store must always get a branch and an owner: use "Create store + owner" instead.

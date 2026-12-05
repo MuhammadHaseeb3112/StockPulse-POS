@@ -39,11 +39,12 @@ import {
 import { Section } from '../components/Section'
 import { ColorPicker, SizePicker } from '../components/SizeColorPicker'
 import { VariantGrid } from '../components/VariantGrid'
-import { GENDER_OPTIONS } from '../constants'
+import { GENDER_OPTIONS, materialField } from '../constants'
 import { gridToRows, type Cells } from '../grid'
 
 function DetailsForm({ product }: { product: Product }) {
   const me = useCurrentUser()
+  const material = materialField(me.store.store_type)
   const allowCost = me.permissions.can_see_cost
   const units = useUnits()
   const categories = useCategories()
@@ -144,7 +145,12 @@ function DetailsForm({ product }: { product: Product }) {
             onChange={(e) => set('gender', e.target.value as typeof form.gender)}
             options={GENDER_OPTIONS}
           />
-          <Input label="Fabric" value={form.fabric} onChange={(e) => set('fabric', e.target.value)} />
+          <Input
+            label={material.label}
+            placeholder={material.placeholder}
+            value={form.fabric}
+            onChange={(e) => set('fabric', e.target.value)}
+          />
           <Input label="Season" value={form.season} onChange={(e) => set('season', e.target.value)} />
           <MoneyInput
             label="Base sale price"
