@@ -47,7 +47,7 @@ Tick a box only when the task is built **and tested**. Work in order. Rules: `do
 - [x] Udhaar outstanding report + WhatsApp reminder button
 - [x] Profit report (gross profit, stock loss, cost-missing warning, groupings)
 - [x] Voided bills and adjustments reports
-- [ ] Deploy (HTTPS, daily backups), demo store
+- [x] Deploy (HTTPS, daily backups), demo store — live at https://stockpulse-pos.duckdns.org
 - [ ] Pilot with 2–3 shops in Khanpur for 2 weeks, fix issues
 
 ## Phase 2 — Full store management

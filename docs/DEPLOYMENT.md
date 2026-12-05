@@ -13,6 +13,11 @@ Internet ─▶ caddy      HTTPS (Let's Encrypt, renews by itself), ports 80/443
          ─▶ redis      cache for login limits (no data kept)
 ```
 
+Two ways to run it:
+- **Empty server**: StockPulse brings its own Caddy (`--profile caddy`). Steps: "First deploy" below.
+- **Server that already has a Caddy** for other sites: StockPulse runs without its own Caddy and the
+  existing Caddy forwards the domain to it. Steps: "Shared server" below. The live demo runs this way.
+
 | File | Purpose |
 |---|---|
 | `deploy/docker-compose.yml` | The production stack above |
@@ -83,7 +88,8 @@ sudo bash scripts/server-setup.sh
 exit                                  # log out once so docker works without sudo
 ssh -i ~/your-key.key ubuntu@<PUBLIC_IP>
 cd ~/stockpulse/deploy
-docker compose up -d --build          # first build takes 5–10 minutes on ARM
+docker network create web             # once: the network the frontend joins
+docker compose --profile caddy up -d --build   # first build takes 5–15 minutes on ARM
 docker compose ps                     # all should be "running" / "healthy"
 ```
 
@@ -95,6 +101,66 @@ docker compose exec backend python manage.py createsuperuser
 Open `https://<SITE_DOMAIN>`. Demo logins: `demo` (owner), `demo_manager`, `demo_cashier`,
 password `Demo@12345` (buttons on the login page when `DEMO_MODE=True`). Super Admin:
 `https://<SITE_DOMAIN>/admin/` (create real stores there).
+
+## Shared server (a Caddy already runs there)
+
+Use this when the server already serves other sites with its own Caddy container. StockPulse then
+runs **without** its own Caddy: its nginx (`frontend`) joins the existing Caddy's Docker network with
+the name `stockpulse-frontend`, and one block in that Caddy's Caddyfile sends the domain to it.
+
+**Live demo:** `https://stockpulse-pos.duckdns.org` on the Oracle server `mhtalk` (84.12.174.243).
+Its Caddy is `mhtalk-caddy-1`, on the Docker network `edge`. The Caddyfile is in the MHTalk repo
+(`deploy/Caddyfile`); a push to MHTalk `main` redeploys that Caddy through GitHub Actions.
+
+1. **Domain.** Point it to the server IP (DuckDNS: create the subdomain and set the IP).
+2. **Code and settings.** Steps 3 and 4 of "First deploy", with these values in `deploy/.env`:
+   `SITE_DOMAIN=<domain>`, `PROXY_NETWORK=<the Caddy's network>` (here `edge`),
+   `DEMO_MODE=True` for a demo, `GUNICORN_WORKERS=2`. `ACME_EMAIL` is not used.
+   Find the network with `docker inspect <caddy container> --format '{{json .NetworkSettings.Networks}}'`.
+3. **Do not run `server-setup.sh`.** It changes the firewall, updates and the time zone of a server
+   that other sites use. Docker is already installed.
+4. **Start** (no `--profile caddy`):
+   ```bash
+   cd ~/stockpulse/deploy
+   chmod 600 .env
+   nohup docker compose up -d --build > build.log 2>&1 &    # build keeps going if the shell closes
+   tail -5 build.log                                        # wait for "Started"
+   docker compose ps                                        # db, redis, backend healthy; frontend up
+   docker compose exec backend python manage.py setup_demo  # demo store (demo only)
+   ```
+5. **Check the Caddy can reach StockPulse** before changing the Caddyfile:
+   ```bash
+   docker network inspect edge --format '{{range .Containers}}{{.Name}} {{end}}'  # deploy-frontend-1 is listed
+   docker exec mhtalk-caddy-1 wget -qO- http://stockpulse-frontend/ | head -c 150 # prints <!doctype html>
+   ```
+6. **Add the domain to the Caddyfile** (at the end, change nothing else), then redeploy that Caddy:
+   ```
+   stockpulse-pos.duckdns.org {
+   	encode zstd gzip
+   	header {
+   		Strict-Transport-Security "max-age=31536000"
+   		X-Content-Type-Options "nosniff"
+   		X-Frame-Options "DENY"
+   		Referrer-Policy "strict-origin-when-cross-origin"
+   		-Server
+   	}
+   	reverse_proxy stockpulse-frontend:80
+   }
+   ```
+   Then open the site and check the server's other sites still open.
+7. **Nightly jobs** (cron). The shared server runs on UTC, so 21:30 / 22:30 UTC = 2:30 / 3:30 am
+   Pakistan time:
+   ```bash
+   sudo tee /etc/cron.d/stockpulse >/dev/null <<'EOF'
+   30 21 * * * ubuntu bash /home/ubuntu/stockpulse/deploy/scripts/backup.sh >> /home/ubuntu/stockpulse/deploy/cron.log 2>&1
+   30 22 * * * ubuntu bash /home/ubuntu/stockpulse/deploy/scripts/demo-reset.sh >> /home/ubuntu/stockpulse/deploy/cron.log 2>&1
+   EOF
+   bash ~/stockpulse/deploy/scripts/backup.sh      # test once
+   ```
+   Leave out the `demo-reset.sh` line on a server with real stores.
+
+Keep a copy of `deploy/.env` in a password manager (not in git, chat or screenshots). Moving or
+restoring the server needs the same file.
 
 ## Every day
 
@@ -113,6 +179,9 @@ once (`rclone config`, e.g. Oracle Object Storage or Google Drive) and set `BACK
 1. Buy the domain. In its DNS add an **A record**: `demo` (or `@`) → the server's public IP.
 2. In `deploy/.env` set `SITE_DOMAIN=demo.yourdomain.pk`.
 3. `docker compose up -d` — Caddy gets the new certificate by itself.
+
+On the shared server: also change the domain in the server Caddy's block (MHTalk `deploy/Caddyfile`)
+and redeploy that Caddy.
 
 ## Moving to another server (no data lost)
 All data is the PostgreSQL database + uploaded files (`media`) + `deploy/.env`.

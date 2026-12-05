@@ -61,5 +61,5 @@ chmod 644 "$cron_file"
 
 echo
 echo "Done. Log out and back in once (so '$APP_USER' can use docker), then:"
-echo "  cd $DEPLOY_DIR && docker compose up -d --build"
+echo "  cd $DEPLOY_DIR && docker network create web && docker compose --profile caddy up -d --build"
 echo "Also open ports 80 and 443 in Oracle Cloud: Networking > VCN > Security List > Ingress rules."
