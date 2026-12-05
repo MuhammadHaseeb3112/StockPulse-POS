@@ -6,6 +6,7 @@ import {
   MessageCircle,
   ReceiptText,
   ScanBarcode,
+  TrendingUp,
   Undo2,
   Users,
   Wallet,
@@ -16,6 +17,7 @@ import { FabricRollIcon, ShirtFoldIcon } from '@/components/icons/ClothingIcons'
 import { Button, Card, EmptyState, Spinner, StatCard } from '@/components/ui'
 import { useCurrentUser } from '@/features/auth/useMe'
 import { CategoryBars, SalesBarChart } from '@/features/reports/components/BarChart'
+import { Toggle } from '@/features/reports/components/Toggle'
 import { changeText, daysLate, reminderText } from '@/features/reports/dashboard'
 import { useDashboard } from '@/features/reports/api'
 import { waLink } from '@/features/sales/whatsapp'
@@ -30,38 +32,6 @@ function greeting(): string {
   if (h < 12) return 'Good morning'
   if (h < 17) return 'Good afternoon'
   return 'Good evening'
-}
-
-function Toggle<T extends string | number>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T
-  options: { value: T; label: string }[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-xl bg-surface-2 p-1">
-      {options.map((o) => (
-        <button
-          key={String(o.value)}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            'h-8 rounded-lg px-3 text-sm font-semibold',
-            value === o.value ? 'bg-surface text-text shadow-sm' : 'text-muted',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 /** Cashiers only bill; reports are for managers and the owner. */
@@ -288,7 +258,10 @@ function ManagerDashboard({ me }: { me: Me }) {
             </Link>
             <Link
               to="/sales"
-              className="col-span-2 rounded-(--radius-card) focus-visible:ring-4 focus-visible:ring-thread/30"
+              className={cn(
+                'rounded-(--radius-card) focus-visible:ring-4 focus-visible:ring-thread/30',
+                !dash.data.profit && 'col-span-2',
+              )}
             >
               <StatCard
                 className="h-full"
@@ -298,6 +271,27 @@ function ManagerDashboard({ me }: { me: Me }) {
                 hint="All payment methods on today's bills"
               />
             </Link>
+            {dash.data.profit && (
+              <Link
+                to="/reports?tab=profit"
+                className="rounded-(--radius-card) focus-visible:ring-4 focus-visible:ring-thread/30"
+              >
+                <StatCard
+                  className="h-full"
+                  label="Today's gross profit"
+                  value={formatMoney(dash.data.profit.gross_profit)}
+                  icon={<TrendingUp className="size-4" />}
+                  tone={Number(dash.data.profit.gross_profit) < 0 ? 'bad' : 'good'}
+                  hint={
+                    dash.data.profit.missing_cost_lines > 0
+                      ? `${dash.data.profit.missing_cost_lines} line(s) without cost`
+                      : dash.data.profit.margin
+                        ? `${dash.data.profit.margin}% margin · owner only`
+                        : 'Owner only'
+                  }
+                />
+              </Link>
+            )}
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">

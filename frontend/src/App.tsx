@@ -34,6 +34,7 @@ const CustomersPage = lazy(() => import('@/features/customers/pages/CustomersPag
 const CustomerPage = lazy(() => import('@/features/customers/pages/CustomerPage'))
 const ReturnsPage = lazy(() => import('@/features/returns/pages/ReturnsPage'))
 const PromotionsPage = lazy(() => import('@/features/promotions/pages/PromotionsPage'))
+const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 
 function PageLoader() {
   return (
@@ -84,6 +85,7 @@ const placeholderRoutes = NAV_ITEMS.filter(
       '/customers',
       '/returns',
       '/promotions',
+      '/reports',
     ].includes(item.to) && !item.devOnly,
 ).map((item) => ({
   path: item.to.slice(1),
@@ -153,6 +155,14 @@ const router = createBrowserRouter([
           { path: 'customers', element: <CustomersPage /> },
           { path: 'customers/:id', element: <CustomerPage /> },
           { path: 'returns', element: <ReturnsPage /> },
+          {
+            path: 'reports',
+            element: (
+              <RequireRole role="manager">
+                <ReportsPage />
+              </RequireRole>
+            ),
+          },
           {
             path: 'promotions',
             element: (

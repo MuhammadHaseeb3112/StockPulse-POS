@@ -100,7 +100,7 @@ All in one transaction. Quantity must respect the unit's `allow_decimal`.
 
 - Sales and profit count on the **bill date**, paid or not.
 - Udhaar recovered is reported as money-in, not as sales.
-- Queries live in `reports.selectors` (one function per report part); days follow the store time zone (`TIME_ZONE`, Asia/Karachi). Branch scope: the working branch or `?branch=all` (allowed branches).
+- Queries live in `reports.selectors` (dashboard, daily) and `reports.owner_reports` (udhaar, profit, voided, adjustments); days follow the store time zone (`TIME_ZONE`, Asia/Karachi). Branch scope: the working branch or `?branch=all` (allowed branches).
 - Daily money: per method and account; expected cash = cash in − change − cash refunds (− cash expenses in P2).
 - Profit: net sales − COGS (from `SaleItem.unit_cost`, minus returned) − stock loss (adjustments at cost). Lines with null `unit_cost` are counted and shown as a warning.
 

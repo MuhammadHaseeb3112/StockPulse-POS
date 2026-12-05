@@ -18,8 +18,9 @@ from apps.catalog.models import ProductVariant
 from apps.catalog.selectors import low_stock_variant_ids
 from apps.core.money import ZERO, money
 from apps.customers.models import Customer, CustomerPayment
-from apps.returns.models import Return
+from apps.returns.models import RefundMethod, Return
 from apps.sales.models import Payment, PaymentMethod, Sale, SaleItem, SaleStatus
+from apps.tenants.models import PaymentAccount
 
 MONEY_ZERO = Decimal("0.00")
 TOP_CATEGORIES = 5
@@ -186,4 +187,118 @@ def dashboard(store, branches, days: int = 7) -> dict:
         "days": days,
         "series": daily_series(store, branches, days, today),
         "top_categories": top_categories(store, branches, days, today),
+    }
+
+
+# ---------------------------------------------------------------- daily report
+
+METHOD_ORDER = [m.value for m in PaymentMethod]
+METHOD_LABELS = dict(PaymentMethod.choices)
+
+
+def _by(qs, key, value="amount") -> dict:
+    return {row[key]: money(row["v"]) for row in qs.values(key).annotate(v=Sum(value)).order_by()}
+
+
+def daily_report(store, branches, day: date) -> dict:
+    """
+    One day of money: per method, per account and the cash that should be in the drawer.
+
+    expected cash = cash at billing + cash udhaar recovered − change given − cash refunds
+    (cash expenses come in Phase 2). Voided bills are left out: their money went back.
+    """
+    branches = list(branches)
+    sales = completed_sales(store, branches).filter(created_at__date=day)
+    payments = Payment.objects.filter(sale__in=sales)
+    recovered = CustomerPayment.objects.for_store(store).filter(branch__in=branches, created_at__date=day)
+    returns = Return.objects.for_store(store).filter(branch__in=branches, created_at__date=day, payout__gt=0)
+    change = _sum(sales, "change_given")
+
+    # Refunds paid out: cash, or from an account (its type is the method). Vouchers are not money out.
+    refunds = {PaymentMethod.CASH.value: _sum(returns.filter(refund_method=RefundMethod.CASH), "payout")}
+    for account_type, amount in _by(
+        returns.filter(refund_method=RefundMethod.ACCOUNT), "refund_account__account_type", "payout"
+    ).items():
+        refunds[account_type] = refunds.get(account_type, ZERO) + amount
+
+    at_billing = _by(payments, "method")
+    later = _by(recovered, "method")
+    methods = []
+    for method in METHOD_ORDER + sorted((set(at_billing) | set(later)) - set(METHOD_ORDER)):
+        row = {
+            "method": method,
+            "label": METHOD_LABELS.get(method, method.title()),
+            "at_billing": at_billing.get(method, ZERO),
+            "recovered": later.get(method, ZERO),
+            "change": change if method == PaymentMethod.CASH else ZERO,
+            "refunds": refunds.get(method, ZERO),
+        }
+        row["net"] = row["at_billing"] + row["recovered"] - row["change"] - row["refunds"]
+        if (
+            any(row[k] for k in ("at_billing", "recovered", "change", "refunds"))
+            or method == PaymentMethod.CASH
+        ):
+            methods.append(row)
+
+    acc_billing = _by(payments.filter(account__isnull=False), "account_id")
+    acc_later = _by(recovered.filter(account__isnull=False), "account_id")
+    acc_refunds = _by(returns.filter(refund_method=RefundMethod.ACCOUNT), "refund_account_id", "payout")
+    account_ids = set(acc_billing) | set(acc_later) | set(acc_refunds)
+    accounts = []
+    for account in PaymentAccount.objects.for_store(store).filter(pk__in=account_ids).order_by("name"):
+        row = {
+            "account": account.id,
+            "name": account.name,
+            "account_type": account.account_type,
+            "at_billing": acc_billing.get(account.id, ZERO),
+            "recovered": acc_later.get(account.id, ZERO),
+            "refunds": acc_refunds.get(account.id, ZERO),
+        }
+        row["net"] = row["at_billing"] + row["recovered"] - row["refunds"]
+        accounts.append(row)
+
+    cash = next(m for m in methods if m["method"] == PaymentMethod.CASH)
+    discounts = sales.aggregate(
+        promotion=Coalesce(Sum("promotion_discount"), MONEY_ZERO),
+        manual=Coalesce(Sum("manual_discount"), MONEY_ZERO),
+        tax=Coalesce(Sum("tax_total"), MONEY_ZERO),
+    )
+
+    cash_by_cashier = _by(payments.filter(method=PaymentMethod.CASH), "sale__cashier_id")
+    cashiers = []
+    for row in (
+        sales.values("cashier_id", "cashier__first_name", "cashier__last_name", "cashier__username")
+        .annotate(bills=Count("id"), total=Sum("total"), change=Sum("change_given"))
+        .order_by("-total")
+    ):
+        name = f"{row['cashier__first_name']} {row['cashier__last_name']}".strip() or row["cashier__username"]
+        cashiers.append(
+            {
+                "cashier": row["cashier_id"],
+                "name": name,
+                "bills": row["bills"],
+                "sales": money(row["total"]),
+                "cash_in": cash_by_cashier.get(row["cashier_id"], ZERO) - money(row["change"]),
+            }
+        )
+
+    return {
+        "date": day,
+        "summary": day_totals(store, branches, day),
+        "methods": methods,
+        "accounts": accounts,
+        "cash": {
+            "at_billing": cash["at_billing"],
+            "recovered": cash["recovered"],
+            "change_given": cash["change"],
+            "refunds": cash["refunds"],
+            "expected": cash["net"],
+        },
+        "vouchers": {
+            "issued": _sum(returns.filter(refund_method=RefundMethod.VOUCHER), "payout"),
+            "spent": at_billing.get(PaymentMethod.VOUCHER, ZERO),
+        },
+        "exchange_credit": at_billing.get(PaymentMethod.EXCHANGE, ZERO),
+        "discounts": {k: money(v) for k, v in discounts.items()},
+        "cashiers": cashiers,
     }

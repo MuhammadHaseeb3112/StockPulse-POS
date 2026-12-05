@@ -545,4 +545,135 @@ export type Dashboard = {
   days: number
   series: Array<{ date: string; sales: string; returns: string; net_sales: string }>
   top_categories: Array<{ category: number | null; name: string; sales: string; quantity: string }>
+  /** Owner only, else null. */
+  profit: {
+    gross_profit: string
+    net_profit: string
+    margin: string | null
+    missing_cost_lines: number
+  } | null
+}
+
+type Scoped = { scope: 'branch' | 'all'; branches: BranchMini[] }
+
+export type MoneyRow = {
+  at_billing: string
+  recovered: string
+  refunds: string
+  net: string
+}
+
+export type DailyReport = Scoped & {
+  date: string
+  summary: DayTotals
+  methods: Array<MoneyRow & { method: string; label: string; change: string }>
+  accounts: Array<MoneyRow & { account: number; name: string; account_type: string }>
+  cash: { at_billing: string; recovered: string; change_given: string; refunds: string; expected: string }
+  vouchers: { issued: string; spent: string }
+  exchange_credit: string
+  discounts: { promotion: string; manual: string; tax: string }
+  cashiers: Array<{ cashier: number; name: string; bills: number; sales: string; cash_in: string }>
+}
+
+export type UdhaarStatus = '' | 'overdue' | 'due_today' | 'not_due'
+
+export type UdhaarBill = {
+  id: number
+  number: string
+  created_at: string
+  branch_code: string
+  total: string
+  paid_total: string
+  balance_due: string
+  due_date: string | null
+  days_late: number
+}
+
+export type UdhaarCustomerRow = {
+  customer: number | null
+  name: string
+  phone: string
+  balance: string
+  oldest_due_date: string | null
+  max_days_late: number
+  bills: UdhaarBill[]
+}
+
+export type UdhaarReport = Scoped & {
+  date: string
+  total: { amount: string; bills: number; customers: number }
+  aging: Array<{ key: string; label: string; bills: number; amount: string }>
+  customers: UdhaarCustomerRow[]
+}
+
+export type ProfitGroup =
+  'day' | 'month' | 'branch' | 'category' | 'brand' | 'product' | 'cashier' | 'promotion'
+
+export type ProfitRow = {
+  sales: string
+  returns: string
+  net_sales: string
+  tax: string
+  cogs: string
+  gross_profit: string
+  margin: string | null
+  missing_cost_lines: number
+}
+
+export type ProfitReport = Scoped & {
+  from: string
+  to: string
+  group_by: ProfitGroup | ''
+  total: ProfitRow & { stock_loss: string; net_profit: string; missing_cost_sales: string }
+  stock_loss: {
+    adjustments: string
+    by_reason: Array<{ reason: string; label: string; amount: string }>
+    damaged_returns: string
+    missing_cost_moves: number
+    count_difference: string
+  }
+  rows: Array<ProfitRow & { key: string; label: string }>
+}
+
+export type VoidedReport = Scoped & {
+  from: string
+  to: string
+  total: { count: number; amount: string }
+  by_user: Array<{ name: string; count: number; amount: string }>
+  bills: Array<{
+    id: number
+    number: string
+    branch_code: string
+    created_at: string
+    voided_at: string
+    cashier_name: string
+    voided_by_name: string
+    customer_name: string
+    total: string
+    void_reason: string
+    minutes_after: number | null
+  }>
+}
+
+export type AdjustmentsReport = Scoped & {
+  from: string
+  to: string
+  total: { count: number; value: string; missing_cost: number }
+  by_reason: Array<{ reason: string; label: string; count: number; value: string }>
+  rows: Array<{
+    id: number
+    created_at: string
+    branch_code: string
+    product_name: string
+    sku: string
+    size: string
+    color: string
+    unit: string
+    quantity: string
+    unit_cost: string | null
+    value: string | null
+    reason: string
+    note: string
+    user_name: string
+  }>
 }

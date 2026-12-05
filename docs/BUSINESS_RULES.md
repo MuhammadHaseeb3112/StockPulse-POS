@@ -234,6 +234,12 @@ Net sales                (sales − returns)
 ⚠ N items without cost   (profit incomplete)
 ```
 
+- Tax collected is taken out of net sales before profit (it is not the shop's money).
+- Bill lines without a cost price are **left out of profit** (their sales are shown apart with the warning), so profit is never made larger by a missing cost.
+- Returned items take their cost back out of cost of goods sold. A **damaged** return also adds its cost to stock loss.
+- Count corrections and "found extra" are shown apart (at cost), not in the loss line.
+- Sales count on the bill date; returns and adjustments on their own date.
+
 Group by: day/month, branch, category, brand, product, cashier, promotion.
 
 ## 13. Money rules

@@ -83,7 +83,7 @@ StockPulse/
 │       ├── purchases/         # (later) suppliers, purchase orders, goods received
 │       ├── expenses/          # (later) expenses, cash book
 │       ├── shifts/            # (later) cashier shifts, cash drawer
-│       ├── reports/           # report queries (dashboard; more reports coming)
+│       ├── reports/           # dashboard, daily, udhaar, profit, voided, adjustments reports
 │       └── integrations/      # (later) FBR, SMS, WhatsApp
 └── frontend/
     ├── Dockerfile, nginx.conf

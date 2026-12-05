@@ -213,6 +213,33 @@ Error codes: `return_voided`, `return_too_late`, `empty_lines`, `item_not_on_bil
 - `low_stock`: items at or below their low-stock level, counted per branch
 - `due` `{today_count, today_amount, overdue_count, overdue_amount, bills}`: udhaar bills due today or late, oldest first (first 20, same shape as `GET /sales/`)
 - `days`, `series` `[{date, sales, returns, net_sales}]` oldest first, every day included; `top_categories` `[{category, name, sales, quantity}]` (top 5 by what customers paid)
-- Profit parts (owner) arrive with the profit report.
+- `profit`: owner only (else `null`): today's `{gross_profit, net_profit, margin, missing_cost_lines}`
+
+**Date ranges** (`profit`, `voided`, `adjustments`): `?from=&to=` (YYYY-MM-DD); default = first day of this month to today; at most 366 days; no future dates. Days follow the store time zone.
+
+**Daily** `GET /reports/daily/?date=YYYY-MM-DD` (default today) →
+- `summary`: same fields as the dashboard's `today`
+- `methods` `[{method, label, at_billing, recovered, change, refunds, net}]`: cash is always listed; `change` is cash only; `refunds` = return payouts in cash or from an account of that type
+- `accounts` `[{account, name, account_type, at_billing, recovered, refunds, net}]`
+- `cash` `{at_billing, recovered, change_given, refunds, expected}`: expected = cash at billing + cash recovered − change − cash refunds (opening cash and expenses not included)
+- `vouchers` `{issued, spent}`, `exchange_credit`, `discounts` `{promotion, manual, tax}`
+- `cashiers` `[{cashier, name, bills, sales, cash_in}]` (cash_in = cash on their bills − change)
+- Voided bills are left out.
+
+**Udhaar** `GET /reports/udhaar/?status=overdue|due_today|not_due&q=` →
+- `total` `{amount, bills, customers}` (after the filters)
+- `aging` `[{key, label, bills, amount}]`: `not_due`, `due_today`, `late_1_30`, `late_31_60`, `late_61_90`, `late_90` (always all bills, filters not applied)
+- `customers` `[{customer, name, phone, balance, oldest_due_date, max_days_late, bills: [{id, number, created_at, branch_code, total, paid_total, balance_due, due_date, days_late}]}]`, most late first (max 500 customers, 50 bills each)
+
+**Profit** (owner) `GET /reports/profit/?from=&to=&group_by=day|month|branch|category|brand|product|cashier|promotion` →
+- `total`: `sales`, `returns`, `net_sales`, `tax`, `cogs`, `gross_profit`, `margin` (% of revenue without tax, null when none), `missing_cost_lines`, `missing_cost_sales`, `stock_loss`, `net_profit`
+- `stock_loss`: `adjustments`, `by_reason` `[{reason, label, amount}]`, `damaged_returns`, `missing_cost_moves`, `count_difference` (+ found / − missing, at cost; not in the loss)
+- `rows` (with `group_by`): `[{key, label, sales, returns, net_sales, tax, cogs, gross_profit, margin, missing_cost_lines}]`; day/month in date order, others by gross profit
+
+**Voided** (owner) `GET /reports/voided/` → `total` `{count, amount}`, `by_user` `[{name, count, amount}]`, `bills` `[{id, number, branch_code, created_at, voided_at, cashier_name, voided_by_name, customer_name, total, void_reason, minutes_after}]` (by void date).
+
+**Adjustments** (owner) `GET /reports/adjustments/?reason=` → `total` `{count, value, missing_cost}`, `by_reason` `[{reason, label, count, value}]`, `rows` `[{id, created_at, branch_code, product_name, sku, size, color, unit, quantity, unit_cost, value, reason, note, user_name}]` (value = quantity × cost; − = stock out).
+
+Error codes: `bad_date`, `future_date`, `bad_range`, `range_too_long`, `bad_status`, `bad_group_by`.
 
 `GET /api/health/` → `{"status": "ok"}`

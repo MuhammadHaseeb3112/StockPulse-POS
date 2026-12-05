@@ -43,10 +43,10 @@ Tick a box only when the task is built **and tested**. Work in order. Rules: `do
 - [x] Promotions with targets, best-price rule, promotion screen
 - [x] Dashboard (sales, returns, udhaar given/recovered, due today/overdue)
 - [x] Store type (Clothing / Footwear / Both): Super Admin choice + filter, seeding by type, "Material" label
-- [ ] Daily report (methods, accounts, expected cash)
-- [ ] Udhaar outstanding report + WhatsApp reminder button
-- [ ] Profit report (gross profit, stock loss, cost-missing warning, groupings)
-- [ ] Voided bills and adjustments reports
+- [x] Daily report (methods, accounts, expected cash)
+- [x] Udhaar outstanding report + WhatsApp reminder button
+- [x] Profit report (gross profit, stock loss, cost-missing warning, groupings)
+- [x] Voided bills and adjustments reports
 - [ ] Deploy (HTTPS, daily backups), demo store
 - [ ] Pilot with 2–3 shops in Khanpur for 2 weeks, fix issues
 
