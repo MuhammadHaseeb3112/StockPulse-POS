@@ -48,3 +48,17 @@ def qty(value, *, allow_decimal: bool = True) -> Decimal:
 def money_str(value) -> str:
     """Money as a string with 2 decimals, as the API sends it."""
     return f"{money(value):.2f}"
+
+
+def check_payment_amount(amount: Decimal, *, field: str = "amount") -> Decimal:
+    """
+    One payment line (till payment or vasooli) may not be more than MAX_PAYMENT_AMOUNT.
+    Stops typing mistakes like an extra row of zeros from reaching the cash book.
+    """
+    from django.conf import settings
+
+    limit = money(getattr(settings, "MAX_PAYMENT_AMOUNT", 10_000_000))
+    if amount > limit:
+        message = f"One payment can be at most Rs {limit:,.2f}."
+        raise BusinessError(message, "amount_too_large", fields={field: [message]})
+    return amount

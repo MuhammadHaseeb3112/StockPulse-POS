@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.core.fields import PlainDecimalField
 from apps.tenants.models import PaymentAccountType
 
 from .models import Customer, CustomerLedgerEntry, CustomerPayment
@@ -49,7 +50,7 @@ class LedgerEntrySerializer(serializers.ModelSerializer):
 
 
 class ReceivePaymentSerializer(serializers.Serializer):
-    amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    amount = PlainDecimalField(max_digits=12, decimal_places=2)
     method = serializers.ChoiceField(choices=PaymentAccountType.choices)
     account = serializers.IntegerField(required=False, allow_null=True)
     reference = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")

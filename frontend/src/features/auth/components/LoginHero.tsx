@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react'
-import { canShow3D } from '@/lib/effects'
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { canShow3D, whenIdle } from '@/lib/effects'
 
 // Separate chunk: three.js is never downloaded by work screens.
 const FabricRollScene = lazy(() => import('./FabricRollScene'))
@@ -38,10 +38,13 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-/** 3D fabric roll when the device can handle it, otherwise the static picture. */
+/** 3D fabric roll on strong desktops (loaded when idle), otherwise the static picture. */
 export function LoginHero() {
-  const [show3D] = useState(canShow3D)
-  if (!show3D) return <StaticFabricArt />
+  const [allowed] = useState(canShow3D)
+  // Start loading three.js only when the browser is idle, so the login form is ready first.
+  const [ready, setReady] = useState(false)
+  useEffect(() => (allowed ? whenIdle(() => setReady(true)) : undefined), [allowed])
+  if (!allowed || !ready) return <StaticFabricArt />
   return (
     <SceneBoundary>
       <Suspense fallback={<StaticFabricArt />}>

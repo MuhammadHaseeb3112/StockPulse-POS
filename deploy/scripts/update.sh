@@ -14,7 +14,11 @@ fi
 git pull --ff-only
 cd "$DEPLOY_DIR"
 
-log "Building and restarting (migrations run on start)"
-compose up -d --build
+# Build the new images first while the old containers keep serving; the site is down only
+# for the short restart below.
+log "Building the new version (the site stays up)"
+compose build
+log "Restarting with the new version (migrations run on start)"
+compose up -d
 docker image prune -f >/dev/null
 log "Update done: $(git -C .. log -1 --format='%h %s')"

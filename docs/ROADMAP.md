@@ -48,6 +48,11 @@ Tick a box only when the task is built **and tested**. Work in order. Rules: `do
 - [x] Profit report (gross profit, stock loss, cost-missing warning, groupings)
 - [x] Voided bills and adjustments reports
 - [x] Deploy (HTTPS, daily backups), demo store — live at https://stockpulse-pos.duckdns.org
+- [x] Hardening: admin on secret path + lockout, API docs hidden in production
+- [x] Payment sanity limits (max per payment, at most 10× the bill, no "1e9") + DB CHECK constraints
+- [x] Security headers in nginx (CSP, Permissions-Policy), login limit 5/min + username lockout
+- [x] Mobile login without 3D on weak devices, 40px touch targets, robots.txt
+- [x] Deploy: build-then-restart update, optional Sentry, uptime monitor, off-server backup + restore test
 - [ ] Pilot with 2–3 shops in Khanpur for 2 weeks, fix issues
 
 ## Phase 2 — Full store management

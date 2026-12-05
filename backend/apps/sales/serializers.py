@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.core.fields import PlainDecimalField
+
 from .models import HeldSale, Payment, PaymentMethod, Sale, SaleItem
 
 QTY = {"max_digits": 12, "decimal_places": 3}
@@ -11,13 +13,13 @@ MONEY = {"max_digits": 12, "decimal_places": 2}
 
 class CartLineSerializer(serializers.Serializer):
     variant = serializers.IntegerField()
-    quantity = serializers.DecimalField(**QTY, min_value=0)
-    manual_discount = serializers.DecimalField(**MONEY, min_value=0, required=False, default="0")
+    quantity = PlainDecimalField(**QTY, min_value=0)
+    manual_discount = PlainDecimalField(**MONEY, min_value=0, required=False, default="0")
 
 
 class QuoteSerializer(serializers.Serializer):
     items = CartLineSerializer(many=True)
-    bill_discount = serializers.DecimalField(**MONEY, min_value=0, required=False, default="0")
+    bill_discount = PlainDecimalField(**MONEY, min_value=0, required=False, default="0")
 
 
 TILL_METHODS = [c for c in PaymentMethod.choices if c[0] != PaymentMethod.EXCHANGE]
@@ -27,7 +29,7 @@ class PaymentInSerializer(serializers.Serializer):
     method = serializers.ChoiceField(choices=TILL_METHODS)
     voucher_code = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     account = serializers.IntegerField(required=False, allow_null=True)
-    amount = serializers.DecimalField(**MONEY)
+    amount = PlainDecimalField(**MONEY)
     reference = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
 
 
@@ -51,25 +53,25 @@ class VoidSerializer(serializers.Serializer):
 
 class QuoteLineSerializer(serializers.Serializer):
     variant = serializers.IntegerField(source="variant.id")
-    quantity = serializers.DecimalField(**QTY)
-    list_price = serializers.DecimalField(**MONEY)
-    gross = serializers.DecimalField(**MONEY)
+    quantity = PlainDecimalField(**QTY)
+    list_price = PlainDecimalField(**MONEY)
+    gross = PlainDecimalField(**MONEY)
     promotion = serializers.IntegerField(source="promotion.id", allow_null=True, default=None)
     promotion_name = serializers.CharField()
-    promotion_discount = serializers.DecimalField(**MONEY)
-    manual_discount = serializers.DecimalField(**MONEY)
-    tax_amount = serializers.DecimalField(**MONEY)
-    line_total = serializers.DecimalField(**MONEY)
+    promotion_discount = PlainDecimalField(**MONEY)
+    manual_discount = PlainDecimalField(**MONEY)
+    tax_amount = PlainDecimalField(**MONEY)
+    line_total = PlainDecimalField(**MONEY)
 
 
 class QuoteResultSerializer(serializers.Serializer):
     lines = QuoteLineSerializer(many=True)
-    subtotal = serializers.DecimalField(**MONEY)
-    promotion_discount = serializers.DecimalField(**MONEY)
-    manual_discount = serializers.DecimalField(**MONEY)
-    discount_total = serializers.DecimalField(**MONEY)
-    tax_total = serializers.DecimalField(**MONEY)
-    total = serializers.DecimalField(**MONEY)
+    subtotal = PlainDecimalField(**MONEY)
+    promotion_discount = PlainDecimalField(**MONEY)
+    manual_discount = PlainDecimalField(**MONEY)
+    discount_total = PlainDecimalField(**MONEY)
+    tax_total = PlainDecimalField(**MONEY)
+    total = PlainDecimalField(**MONEY)
 
 
 class SaleItemSerializer(serializers.ModelSerializer):

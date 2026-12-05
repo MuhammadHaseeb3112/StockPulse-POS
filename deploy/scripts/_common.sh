@@ -16,6 +16,11 @@ set -a
 source ./.env
 set +a
 
+if [[ -z "${ADMIN_URL:-}" || "${ADMIN_URL}" == "admin/" ]]; then
+  echo "WARNING: ADMIN_URL is not set in deploy/.env, so the Django admin is on /admin/." >&2
+  echo "         Set a secret path, e.g.  ADMIN_URL=manage-\$(openssl rand -hex 4)/" >&2
+fi
+
 POSTGRES_DB="${POSTGRES_DB:-stockpulse}"
 POSTGRES_USER="${POSTGRES_USER:-stockpulse}"
 export BACKUP_DIR="$DEPLOY_DIR/backups"

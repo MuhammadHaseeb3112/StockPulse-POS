@@ -3,6 +3,7 @@ StockPulse settings. Every value that changes between machines comes from the en
 (`.env` file in the project root or real environment variables). See `.env.example`.
 """
 
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -138,7 +139,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPagination",
     "PAGE_SIZE": 50,
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"login": env("LOGIN_RATE", default="20/min")},
+    "DEFAULT_THROTTLE_RATES": {"login": env("LOGIN_RATE", default="5/min")},
     # Proxies in front of Django (production: Caddy → nginx = 2). Used to find the real client IP
     # for login rate limits. Leave empty when Django is reached directly.
     "NUM_PROXIES": env.int("NUM_PROXIES", default=None),
@@ -202,6 +203,20 @@ elif env("CACHE_REDIS_URL", default=""):
         }
     }
 
+# Largest single payment line (till payment or vasooli), in rupees. Catches typing mistakes.
+MAX_PAYMENT_AMOUNT = env.int("MAX_PAYMENT_AMOUNT", default=10_000_000)
+
+# Login lockout (app and Django admin): this many wrong passwords → blocked for LOGIN_LOCK_SECONDS.
+LOGIN_LOCK_ATTEMPTS = env.int("LOGIN_LOCK_ATTEMPTS", default=5)
+LOGIN_LOCK_SECONDS = env.int("LOGIN_LOCK_SECONDS", default=15 * 60)
+
+# Django admin path. Production sets a secret one (e.g. "manage-7k2qx/") so /admin/ is not guessable.
+ADMIN_URL = env("ADMIN_URL", default="admin/").strip().lstrip("/")
+if not ADMIN_URL.endswith("/"):
+    ADMIN_URL += "/"
+if not re.fullmatch(r"[A-Za-z0-9_-]+/", ADMIN_URL) or ADMIN_URL in ("api/", "static/", "media/", "assets/"):
+    raise ImproperlyConfigured('ADMIN_URL must be one path part like "manage-7k2qx/".')
+
 # Public demo server: passwords cannot be changed (shared demo logins); data is reset every night.
 DEMO_MODE = env.bool("DEMO_MODE", default=False)
 
@@ -214,6 +229,13 @@ if not DEBUG:
     # Turn these on when the site runs on HTTPS (Phase 1C deploy).
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
     SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
+
+# Optional error tracking. Empty SENTRY_DSN = Sentry is not loaded at all.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    from apps.core.sentry import init_sentry
+
+    init_sentry(SENTRY_DSN, environment=env("SENTRY_ENVIRONMENT", default="production"))
 
 LOGGING = {
     "version": 1,

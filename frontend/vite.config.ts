@@ -22,6 +22,9 @@ export default defineConfig({
     },
   },
   build: {
+    // Never inline fonts as data: URLs (small ones would be): the production CSP allows fonts from
+    // the site itself only ("font-src 'self'").
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     // three.js lives in its own lazy chunk (login 3D scene); it is big but never loaded by work screens.
     chunkSizeWarningLimit: 1200,
   },

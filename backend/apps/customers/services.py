@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import F
 
 from apps.core.exceptions import BusinessError
-from apps.core.money import ZERO, money
+from apps.core.money import ZERO, check_payment_amount, money
 
 from .models import Customer, CustomerLedgerEntry, CustomerPayment, LedgerEntryType, PaymentAllocation
 
@@ -137,6 +137,7 @@ def receive_payment(
         raise BusinessError(
             "Amount must be more than zero.", "bad_amount", fields={"amount": ["More than 0."]}
         )
+    check_payment_amount(amount)
     account = check_payment_method(customer.store, method, account)
     customer = Customer.objects.select_for_update().get(pk=customer.pk)
 

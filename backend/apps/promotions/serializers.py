@@ -1,6 +1,8 @@
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.core.fields import PlainDecimalField
+
 from .models import Promotion, PromotionTarget, PromoType
 
 MONEY = {"max_digits": 12, "decimal_places": 2}
@@ -23,7 +25,7 @@ class PromotionInSerializer(serializers.Serializer):
 
     name = serializers.CharField(max_length=120)
     promo_type = serializers.ChoiceField(choices=PromoType.choices)
-    value = serializers.DecimalField(**MONEY)
+    value = PlainDecimalField(**MONEY)
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
     all_branches = serializers.BooleanField(required=False, default=True)
@@ -124,7 +126,7 @@ class PromoMiniSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     promo_type = serializers.CharField()
-    value = serializers.DecimalField(**MONEY)
+    value = PlainDecimalField(**MONEY)
     ends_at = serializers.DateTimeField()
 
 
@@ -134,9 +136,9 @@ class PreviewSerializer(serializers.Serializer):
     product_name = serializers.CharField()
     size = serializers.CharField()
     color = serializers.CharField()
-    list_price = serializers.DecimalField(**MONEY)
-    discount = serializers.DecimalField(**MONEY, help_text="Per unit.")
-    price = serializers.DecimalField(**MONEY, help_text="Per unit, after the promotion.")
+    list_price = PlainDecimalField(**MONEY)
+    discount = PlainDecimalField(**MONEY, help_text="Per unit.")
+    price = PlainDecimalField(**MONEY, help_text="Per unit, after the promotion.")
     promotion = PromoMiniSerializer(allow_null=True)
 
 

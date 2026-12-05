@@ -144,7 +144,7 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 |---|---|
 | number | `P-<BRANCH>-000001` |
 | customer, branch | |
-| amount, method, account (PaymentAccount) | |
+| amount, method, account (PaymentAccount) | CHECK amount > 0 |
 | reference, slip | slip = photo/PDF of the transfer (jpg, png, webp, pdf; ≤ 5 MB) |
 | user | |
 
@@ -174,6 +174,8 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | note | |
 | voided_by, voided_at, void_reason | |
 
+CHECK ≥ 0 on every money field above: subtotal, promotion_discount, manual_discount, discount_total, tax_total, total, received_total, change_given, paid_total, returned_total, balance_due.
+
 **SaleItem**
 | Field | Notes |
 |---|---|
@@ -188,7 +190,9 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 | unit_cost | cost snapshot (nullable = cost missing; reports fall back to current cost and mark it estimated) |
 | returned_quantity | |
 
-**Payment** (money received at billing): sale, method (`cash`, `bank`, `jazzcash`, `easypaisa`, `card`, `voucher`, `exchange`), account, amount, reference, voucher.
+CHECK quantity > 0; list_price, line_total, returned_quantity ≥ 0.
+
+**Payment** (money received at billing): sale, method (`cash`, `bank`, `jazzcash`, `easypaisa`, `card`, `voucher`, `exchange`), account, amount (CHECK > 0), reference, voucher.
 
 **HeldSale** T: branch, cashier, label, cart JSON.
 
@@ -196,9 +200,9 @@ Usernames are unique across the whole platform (not per store). Tip for staff: a
 
 **Return** T: number `R-MAIN-000001`, sale, branch, user, refund_total (value of returned items) = udhaar_reduced + exchange_credit + payout, refund_method for the payout (`cash`, `account`, `voucher`), refund_account, voucher (made for a voucher payout), exchange_sale, reason, late_approved.
 
-**ReturnItem**: return, sale_item, quantity, refund_amount, condition (`restock` / `damaged`).
+**ReturnItem**: return, sale_item, quantity (CHECK > 0), refund_amount (CHECK ≥ 0), condition (`restock` / `damaged`).
 
-**StoreCreditVoucher** T: code UNIQUE per store, customer, amount, balance, expires_at, is_active. Spent through sale payments (`Payment.voucher`).
+**StoreCreditVoucher** T: code UNIQUE per store, customer, amount, balance (both CHECK ≥ 0), expires_at, is_active. Spent through sale payments (`Payment.voucher`).
 
 ## promotions
 
@@ -224,6 +228,18 @@ Index (store, is_active, starts_at, ends_at).
 ## shifts (Phase 2)
 
 **Shift** T (branch, cashier, opened_at, opening_cash, closed_at, expected_cash, counted_cash, difference, note).
+
+## Database CHECK constraints (money and quantity)
+
+Services already refuse bad numbers; the CHECK constraints are a last guard in PostgreSQL so a bug
+can never save negative money. Added in `sales.0004`, `customers.0003`, `returns.0002`
+(`*_money_checks`); they passed on the demo data before release.
+
+- Never negative: Sale money fields, SaleItem list_price / line_total / returned_quantity,
+  ReturnItem refund_amount, StoreCreditVoucher amount / balance.
+- Always more than zero: SaleItem quantity, Payment amount, CustomerPayment amount, ReturnItem quantity.
+- Not constrained on purpose: StockMovement.quantity (signed: − = stock out) and StockItem.quantity
+  (stores may allow negative stock).
 
 ## Important indexes
 
