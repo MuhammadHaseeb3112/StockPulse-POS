@@ -95,7 +95,10 @@ function DueList({ data, storeName }: { data: Dashboard; storeName: string }) {
             return (
               <li key={bill.id} className="flex items-center gap-2 py-3 sm:gap-3">
                 <div className="min-w-0 flex-1">
-                  <Link to={`/sales/${bill.id}`} className="font-semibold hover:underline">
+                  <Link
+                    to={`/sales/${bill.id}`}
+                    className="inline-flex min-h-6 items-center font-semibold hover:underline"
+                  >
                     {bill.customer_name || 'Customer'}
                   </Link>
                   <p className="truncate text-xs text-muted">

@@ -56,6 +56,7 @@ Tick a box only when the task is built **and tested**. Work in order. Rules: `do
 - [x] Remove 3D completely (simple SVG login), 40px mobile controls, bad_quantity code
 - [x] SEO 100 (robots.txt lets search engines see only the login page), no shirt picture on the dashboard (clothing + shoe stores)
 - [x] A wrong SENTRY_DSN no longer crashes the backend (cleaned and checked at start)
+- [x] Login text for any store (not only clothing); dashboard "Udhaar due" links 24px tall (accessibility 100)
 - [ ] Pilot with 2–3 shops in Khanpur for 2 weeks, fix issues
 
 ## Phase 2 — Full store management
